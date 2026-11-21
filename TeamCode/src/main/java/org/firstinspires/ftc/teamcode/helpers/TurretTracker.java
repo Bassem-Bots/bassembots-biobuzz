@@ -112,6 +112,8 @@ public class TurretTracker {
      */
     public void reset() {
         hasAim = false;
+        // Samples from before the gap are stale and must not be matched to new frames
+        history.clear();
     }
 
     public boolean hasAim() {

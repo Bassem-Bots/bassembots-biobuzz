@@ -1,22 +1,14 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
-import android.util.Size;
-
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.Range;
 
-import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.teamcode.helpers.DriveTrain;
 import org.firstinspires.ftc.teamcode.helpers.IntakeShooter;
 import org.firstinspires.ftc.teamcode.helpers.RobotHardware;
 import org.firstinspires.ftc.teamcode.helpers.Turret;
 import org.firstinspires.ftc.teamcode.helpers.TurretConstants;
-import org.firstinspires.ftc.vision.VisionPortal;
-import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
-import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
-import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
-
-import java.util.List;
+import org.firstinspires.ftc.teamcode.helpers.TurretTracker;
 
 /**
  * Shared TeleOp for both alliances. The turret tracks the AprilTag cluster whose
@@ -33,10 +25,11 @@ import java.util.List;
  *   Bumpers (manual)    turret left / right (gamepad 2 left stick X also works)
  *
  * Gamepad 2 (live tracking tuning, resets on robot restart, copy results into
- * TurretConstants):
+ * TurretConstants). Tune kP/kD/kS in the "Turret Tuner" opmode first.
+ *   Left stick X        turret left / right (manual mode)
  *   Dpad up / down      kP +/-
  *   Dpad left / right   kD -/+
- *   Bumpers             kS +/-
+ *   Bumpers             kV -/+ (raise if the turret lags when the robot spins)
  *   Hold A              fine steps
  */
 public abstract class AllianceTeleOp extends LinearOpMode {
@@ -52,8 +45,7 @@ public abstract class AllianceTeleOp extends LinearOpMode {
     private DriveTrain driveTrain;
     private Turret turret;
     private IntakeShooter intakeShooter;
-    private VisionPortal visionPortal;
-    private AprilTagProcessor aprilTag;
+    private TurretTracker tracker;
 
     private TurretMode turretMode = TurretMode.TRACKING;
     private boolean lastY, lastUp, lastDown;
@@ -68,6 +60,7 @@ public abstract class AllianceTeleOp extends LinearOpMode {
 
         robot = new RobotHardware(hardwareMap);
         robot.init();
+        robot.enableManualBulkCaching();
 
         driveTrain = new DriveTrain(
                 robot.leftFrontDrive,
@@ -82,22 +75,7 @@ public abstract class AllianceTeleOp extends LinearOpMode {
                 robot.transferMotor
         );
 
-        aprilTag = new AprilTagProcessor.Builder()
-                .setLensIntrinsics(
-                        TurretConstants.CAMERA_FX,
-                        TurretConstants.CAMERA_FY,
-                        TurretConstants.CAMERA_CX,
-                        TurretConstants.CAMERA_CY
-                )
-                .build();
-
-        visionPortal = new VisionPortal.Builder()
-                .setCamera(hardwareMap.get(WebcamName.class, TurretConstants.CAMERA_NAME))
-                .setCameraResolution(
-                        new Size(TurretConstants.CAMERA_WIDTH, TurretConstants.CAMERA_HEIGHT))
-                .setStreamFormat(VisionPortal.StreamFormat.MJPEG)
-                .addProcessor(aprilTag)
-                .build();
+        tracker = new TurretTracker(hardwareMap, turret, alliance);
 
         telemetry.addLine("BIOBUZZ " + alliance + " TeleOp initialized");
         telemetry.addLine("Turret starts in TRACKING (Y toggles MANUAL)");
@@ -107,6 +85,7 @@ public abstract class AllianceTeleOp extends LinearOpMode {
 
         try {
             while (opModeIsActive()) {
+                robot.clearBulkCache();
 
                 updateButtons();
 
@@ -116,9 +95,6 @@ public abstract class AllianceTeleOp extends LinearOpMode {
                         gamepad1.right_stick_x
                 );
 
-                AprilTagClusterDetection target =
-                        findTarget(aprilTag.getDetections());
-
                 if (turretMode == TurretMode.MANUAL) {
                     double input = Range.clip(
                             (gamepad1.right_bumper ? 1 : 0)
@@ -126,10 +102,8 @@ public abstract class AllianceTeleOp extends LinearOpMode {
                                     + gamepad2.left_stick_x,
                             -1, 1);
                     turret.manual(input);
-                } else if (target != null) {
-                    turret.holdAngle(turret.getDegrees() + target.ftcPose.bearing, 0);
                 } else {
-                    turret.stop();
+                    tracker.update();
                 }
 
                 intakeShooter.update(
@@ -139,7 +113,7 @@ public abstract class AllianceTeleOp extends LinearOpMode {
                 );
                 updateIntakeServos();
 
-                addTelemetry(target);
+                addTelemetry();
             }
         } finally {
             driveTrain.stop();
@@ -147,15 +121,19 @@ public abstract class AllianceTeleOp extends LinearOpMode {
             intakeShooter.stop();
             robot.left_intake.setPower(0);
             robot.right_intake.setPower(0);
-            visionPortal.close();
+            tracker.close();
         }
     }
 
     private void updateButtons() {
         if (gamepad1.y && !lastY) {
-            turretMode = turretMode == TurretMode.TRACKING
-                    ? TurretMode.MANUAL
-                    : TurretMode.TRACKING;
+            if (turretMode == TurretMode.TRACKING) {
+                turretMode = TurretMode.MANUAL;
+            } else {
+                turretMode = TurretMode.TRACKING;
+                // Drop the pre-manual aim so the turret does not snap back to it
+                tracker.reset();
+            }
         }
         if (gamepad1.dpad_up && !lastUp) {
             intakeShooter.setShooterPower(
@@ -190,10 +168,10 @@ public abstract class AllianceTeleOp extends LinearOpMode {
             TurretConstants.kD = Math.max(0, TurretConstants.kD - 0.0005 * scale);
         }
         if (gamepad2.right_bumper && !lastRb2) {
-            TurretConstants.kS += 0.01 * scale;
+            TurretConstants.kV += 0.0001 * scale;
         }
         if (gamepad2.left_bumper && !lastLb2) {
-            TurretConstants.kS = Math.max(0, TurretConstants.kS - 0.01 * scale);
+            TurretConstants.kV = Math.max(0, TurretConstants.kV - 0.0001 * scale);
         }
 
         lastUp2 = gamepad2.dpad_up;
@@ -222,64 +200,18 @@ public abstract class AllianceTeleOp extends LinearOpMode {
         robot.right_intake.setPower(power);
     }
 
-    private void addTelemetry(AprilTagClusterDetection target) {
+    private void addTelemetry() {
         telemetry.addData("Alliance", alliance);
         telemetry.addData("Turret Mode (Y)", turretMode);
         telemetry.addData("Shooter Power (dpad up/down)", "%.0f%%",
                 intakeShooter.getShooterPower() * 100);
         telemetry.addData("Intake/Shooter", intakeShooter.getState());
-        telemetry.addData("Target Found", target != null);
-
-        if (target != null) {
-            telemetry.addData("Cluster", target.metadata.name);
-            telemetry.addData("Bearing", "%.2f", target.ftcPose.bearing);
-            telemetry.addData("Range", "%.2f", target.ftcPose.range);
-        }
+        tracker.addTelemetry(telemetry);
 
         telemetry.addData("Turret Angle", "%.2f", turret.getDegrees());
         telemetry.addData("Turret Power", "%.4f", turret.getPower());
-        telemetry.addData("kP / kD / kS", "%.4f / %.5f / %.3f",
-                TurretConstants.kP, TurretConstants.kD, TurretConstants.kS);
+        telemetry.addData("kP / kD / kV", "%.4f / %.5f / %.5f",
+                TurretConstants.kP, TurretConstants.kD, TurretConstants.kV);
         telemetry.update();
-    }
-
-    private AprilTagClusterDetection findTarget(List<AprilTagDetection> detections) {
-
-        AprilTagClusterDetection bestTarget = null;
-        double bestScore = Double.NEGATIVE_INFINITY;
-
-        for (AprilTagDetection detection : detections) {
-
-            if (!(detection instanceof AprilTagClusterDetection)) {
-                continue;
-            }
-
-            AprilTagClusterDetection cluster = (AprilTagClusterDetection) detection;
-
-            if (cluster.metadata == null || cluster.ftcPose == null) {
-                continue;
-            }
-
-            String name = cluster.metadata.name;
-
-            if (name == null || !name.toUpperCase().startsWith(alliance)) {
-                continue;
-            }
-
-            // Ignore upside-down (unscorable) CELLS
-            if (Math.abs(cluster.ftcPose.roll) >= 90) {
-                continue;
-            }
-
-            // Prefer a cluster with more visible tags
-            double score = cluster.percentClusterFound;
-
-            if (score > bestScore) {
-                bestScore = score;
-                bestTarget = cluster;
-            }
-        }
-
-        return bestTarget;
     }
 }

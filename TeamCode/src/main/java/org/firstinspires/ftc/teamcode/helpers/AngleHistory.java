@@ -30,6 +30,12 @@ public class AngleHistory {
         }
     }
 
+    /** Forgets every sample. */
+    public void clear() {
+        count = 0;
+        next = 0;
+    }
+
     /**
      * @return {turretDeg, headingDeg} at the given time, interpolated between the
      *         two nearest samples and clamped to the oldest / newest sample.

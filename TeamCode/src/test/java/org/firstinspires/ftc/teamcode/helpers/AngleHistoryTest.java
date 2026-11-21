@@ -30,4 +30,16 @@ public class AngleHistoryTest {
         h.add(20, 2, 2);
         assertArrayEquals(new double[]{1, 1}, h.at(0), 1e-9);
     }
+
+    // After manual control the old samples are stale; a new frame must not be
+    // interpolated against them.
+    @Test
+    public void clearForgetsOldSamples() {
+        AngleHistory h = new AngleHistory(8);
+        h.add(0, 0, 0);
+        h.clear();
+        assertNull(h.at(0));
+        h.add(1_000_000_000L, 90, 45);
+        assertArrayEquals(new double[]{90, 45}, h.at(500_000_000L), 1e-9);
+    }
 }
