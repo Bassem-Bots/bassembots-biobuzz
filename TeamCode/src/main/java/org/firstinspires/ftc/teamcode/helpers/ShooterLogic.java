@@ -6,23 +6,22 @@ import org.firstinspires.ftc.teamcode.config.ShooterConfig;
  * Decides what the intake and the transfer (ball feeder) do. No hardware classes in
  * here so it can be unit tested on a laptop (see ShooterLogicTest).
  *
- * The rule that matters: a ball is only fed into the flywheel while the flywheel is
- * at its target speed. After each ball the wheel slows down, the feeder stops, and
- * it starts again once the wheel has recovered. That is what makes the second ball
- * fly the same as the first.
+ * Nothing in here waits for the flywheel: while the shoot trigger is held the intake
+ * and transfer run, whatever speed the wheel is at. (The wait-for-speed rule was
+ * removed on 2026-11-21 at the tournament because it was holding the transfer back.)
  */
 public final class ShooterLogic {
 
-    public enum State { IDLE, INTAKING, WAITING_FOR_SPEED, FEEDING, REVERSING }
+    public enum State { IDLE, INTAKING, FEEDING, REVERSING }
 
     private ShooterLogic() {
     }
 
     /** Feeding wins over reversing, which wins over intaking. */
     public static State decide(
-            boolean feedHeld, boolean reverseHeld, boolean intakeHeld, boolean flywheelReady) {
+            boolean feedHeld, boolean reverseHeld, boolean intakeHeld) {
         if (feedHeld) {
-            return flywheelReady ? State.FEEDING : State.WAITING_FOR_SPEED;
+            return State.FEEDING;
         }
         if (reverseHeld) {
             return State.REVERSING;

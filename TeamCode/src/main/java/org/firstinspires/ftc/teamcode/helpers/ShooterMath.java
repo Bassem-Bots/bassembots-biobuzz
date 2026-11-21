@@ -8,6 +8,10 @@ import org.firstinspires.ftc.teamcode.config.ShooterConfig;
  */
 public final class ShooterMath {
 
+    private static final double MAX_LOW_BATTERY_BOOST = 1.2;
+    // Half a turn of the motor
+    private static final double MIN_TICKS_FOR_A_READING = 14;
+
     private ShooterMath() {
     }
 
@@ -80,9 +84,43 @@ public final class ShooterMath {
      */
     public static double openLoopPower(double commandRpm, double batteryVolts) {
         double volts = batteryVolts > 1.0 ? batteryVolts : ShooterConfig.NOMINAL_BATTERY_VOLTS;
-        double power = commandRpm / ShooterConfig.SHOOTER_FREE_RPM
-                * ShooterConfig.NOMINAL_BATTERY_VOLTS / volts;
-        return Math.max(0, Math.min(1, power));
+        // A battery that has sagged a long way is being overloaded. Making up for
+        // all of it would push the motor even harder, so the boost stops at 1.2x,
+        // and the power never goes above OPEN_LOOP_MAX_POWER.
+        double boost = Math.min(MAX_LOW_BATTERY_BOOST, ShooterConfig.NOMINAL_BATTERY_VOLTS / volts);
+        double power = commandRpm / ShooterConfig.SHOOTER_FREE_RPM * boost;
+        return Math.max(0, Math.min(ShooterConfig.OPEN_LOOP_MAX_POWER, power));
+    }
+
+    /**
+     * Running estimate of how much heat the motor has built up. Heating goes with the
+     * square of the current, so it rises when the current is above what the motor can
+     * carry continuously and falls when it is below. Never negative.
+     */
+    public static double heatAfter(double heat, double amps, double dtSec) {
+        double change = (amps * amps
+                - ShooterConfig.CONTINUOUS_AMPS * ShooterConfig.CONTINUOUS_AMPS) * dtSec;
+        return Math.max(0, heat + change);
+    }
+
+    /**
+     * True when the flywheel was told to spin, has not turned, and is drawing real
+     * current: it is jammed. (No movement with LOW current is a missing encoder
+     * signal instead, see noSpeedReading.)
+     */
+    public static boolean stalled(
+            double commandRpm, double ticksMoved, double secondsCommanded, double amps) {
+        return noSpeedReading(commandRpm, ticksMoved, secondsCommanded)
+                && amps >= ShooterConfig.STALL_AMPS;
+    }
+
+    /**
+     * True when the motor has drawn too much current for too long and should be
+     * switched off before it overheats.
+     */
+    public static boolean overloadTripped(double amps, double secondsAboveLimit) {
+        return amps > ShooterConfig.MAX_FLYWHEEL_AMPS
+                && secondsAboveLimit >= ShooterConfig.OVERLOAD_SEC;
     }
 
     /** True when the flywheel is asked to spin and its measured speed is on target. */
@@ -92,15 +130,19 @@ public final class ShooterMath {
     }
 
     /**
-     * True when the flywheel has been told to spin for a while but the encoder shows
-     * it standing still or turning backwards: the encoder cable is unplugged, in the
-     * wrong port, or counting the wrong way. Speed control cannot work like that and
-     * would run the motor flat out.
+     * True when the flywheel has been told to spin for a while and the encoder has
+     * not counted forward at all: the encoder cable is unplugged, in the wrong port,
+     * or counting the wrong way. Speed control cannot work like that.
+     *
+     * This looks at how far the encoder has COUNTED, not at the speed, because a
+     * heavy flywheel can take seconds to get going and that is not a fault.
+     *
+     * @param ticksMoved encoder counts gained since the flywheel was told to spin
      */
     public static boolean noSpeedReading(
-            double commandRpm, double measuredRpm, double secondsCommanded) {
+            double commandRpm, double ticksMoved, double secondsCommanded) {
         return commandRpm >= 500
-                && measuredRpm < 50
+                && ticksMoved < MIN_TICKS_FOR_A_READING
                 && secondsCommanded >= ShooterConfig.NO_READING_SEC;
     }
 }

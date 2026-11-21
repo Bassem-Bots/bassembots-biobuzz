@@ -25,6 +25,8 @@ public class RobotHardware {
 
     public CRServo left_intake;
     public CRServo right_intake;
+    // null if the kicker is not in the robot configuration
+    public Servo kicker;
 
     public RobotHardware(HardwareMap hardwareMap) {
         hwMap = hardwareMap;
@@ -42,6 +44,12 @@ public class RobotHardware {
 
         left_intake = hwMap.get(CRServo.class, HardwareConfig.LEFT_INTAKE_SERVO);
         right_intake = hwMap.get(CRServo.class, HardwareConfig.RIGHT_INTAKE_SERVO);
+        try {
+            kicker = hwMap.get(Servo.class, HardwareConfig.KICKER_SERVO);
+        } catch (RuntimeException e) {
+            // Missing or configured as a different kind of device: run without it
+            kicker = null;
+        }
 
         leftFrontDrive.setDirection(HardwareConfig.LEFT_FRONT_DIRECTION);
         leftBackDrive.setDirection(HardwareConfig.LEFT_BACK_DIRECTION);

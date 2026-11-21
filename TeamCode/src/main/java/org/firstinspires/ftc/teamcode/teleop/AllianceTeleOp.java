@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
 import org.firstinspires.ftc.teamcode.config.DriverConfig;
+import org.firstinspires.ftc.teamcode.config.HardwareConfig;
 import org.firstinspires.ftc.teamcode.config.ShooterConfig;
 import org.firstinspires.ftc.teamcode.config.TurretConfig;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -22,11 +23,13 @@ import org.firstinspires.ftc.teamcode.helpers.TurretTracker;
  * Gamepad 1:
  *   Left stick          drive / strafe
  *   Right stick X       turn
- *   Left trigger        intake
- *   Right trigger       shoot: feeds balls only while the flywheel is at speed
- *                       (also switches the flywheel on if it is off)
+ *   Right trigger       intake
+ *   Left trigger        shoot: runs the intake, transfer and flywheel together.
+ *                       It does NOT wait for the flywheel to reach speed, so
+ *                       start the flywheel with B first for a full-speed shot.
  *   B                   flywheel on / off. It stays spinning between shots.
  *   X                   reverse intake / transfer
+ *   A                   kicker engage / disengage (toggle)
  *   Dpad up / down      flywheel speed +/- 100 rpm
  *   Y                   toggle turret TRACKING / MANUAL
  *   Bumpers (manual)    turret left / right (gamepad 2 left stick X also works)
@@ -57,7 +60,8 @@ public abstract class AllianceTeleOp extends LinearOpMode {
     private TurretMode turretMode = DriverConfig.TURRET_STARTS_IN_TRACKING
             ? TurretMode.TRACKING
             : TurretMode.MANUAL;
-    private boolean lastY, lastUp, lastDown, lastB;
+    private boolean lastY, lastUp, lastDown, lastB, lastA;
+    private boolean kickerEngaged = false;
     private boolean lastUp2, lastDown2, lastLeft2, lastRight2, lastLb2, lastRb2;
 
     protected AllianceTeleOp(String alliance) {
@@ -116,9 +120,10 @@ public abstract class AllianceTeleOp extends LinearOpMode {
                     tracker.update();
                 }
 
+                // Right trigger = intake only. Left trigger = shoot.
                 intakeShooter.update(
-                        gamepad1.left_trigger > DriverConfig.TRIGGER_THRESHOLD,
                         gamepad1.right_trigger > DriverConfig.TRIGGER_THRESHOLD,
+                        gamepad1.left_trigger > DriverConfig.TRIGGER_THRESHOLD,
                         gamepad1.x
                 );
                 updateIntakeServos();
@@ -148,6 +153,14 @@ public abstract class AllianceTeleOp extends LinearOpMode {
         if (gamepad1.b && !lastB) {
             flywheel.setOn(!flywheel.isOn());
         }
+        if (gamepad1.a && !lastA) {
+            kickerEngaged = !kickerEngaged;
+            if (robot.kicker != null) {
+                robot.kicker.setPosition(kickerEngaged
+                        ? ShooterConfig.KICKER_ENGAGED_POS
+                        : ShooterConfig.KICKER_OFF_POS);
+            }
+        }
         if (gamepad1.dpad_up && !lastUp) {
             rpmTrim += ShooterConfig.RPM_STEP;
         }
@@ -159,6 +172,7 @@ public abstract class AllianceTeleOp extends LinearOpMode {
 
         lastY = gamepad1.y;
         lastB = gamepad1.b;
+        lastA = gamepad1.a;
         lastUp = gamepad1.dpad_up;
         lastDown = gamepad1.dpad_down;
 
@@ -212,6 +226,10 @@ public abstract class AllianceTeleOp extends LinearOpMode {
         telemetry.addData("Range to goal", tracker.hasRange()
                 ? String.format("%.0f in", tracker.getRangeIn()) : "no tag seen yet");
         telemetry.addData("Intake / feeder", intakeShooter.getState());
+        telemetry.addData("Kicker (A)", robot.kicker == null
+                ? "KICKER NOT FOUND: no servo named \"" + HardwareConfig.KICKER_SERVO
+                        + "\" in the robot configuration"
+                : kickerEngaged ? "ENGAGED" : "off");
         tracker.addTelemetry(telemetry);
 
         telemetry.addData("Turret Angle", "%.2f", turret.getDegrees());

@@ -34,6 +34,9 @@ public class HardwareConfig {
     // ---------------- SERVOS ----------------
     public static final String LEFT_INTAKE_SERVO = "left_intake";
     public static final String RIGHT_INTAKE_SERVO = "right_intake";
+    // Kicker: a normal (position) servo. If this name is not in the robot
+    // configuration the robot still runs, and the screen says KICKER NOT FOUND.
+    public static final String KICKER_SERVO = "kicker";
 
     // ---------------- SENSORS ----------------
     // goBILDA Pinpoint odometry computer (used for turret tracking and autonomous)

@@ -18,10 +18,10 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
  * Gamepad 1:
  *   B                  flywheel on / off
  *   Dpad up / down     target speed +/- 100 rpm
- *   Hold RT            feed (intake + transfer), only while the flywheel is READY
+ *   Hold RT            feed (intake + transfer). Does not wait for the flywheel.
  *   Hold LT            intake only
- *   Y / A              kP +/- 0.2
- *   RB / LB            kF +/- 0.2
+ *   Y / A              kP +/- 1
+ *   RB / LB            kF +/- 0.5
  *   X                  try speed control again (after fixing the encoder cable)
  *
  * How to tune (values reset on restart, so copy the final numbers into ShooterConfig):
@@ -83,19 +83,19 @@ public class ShooterTuner extends LinearOpMode {
                 }
                 boolean gainsChanged = false;
                 if (gamepad1.y && !lastY) {
-                    ShooterConfig.SHOOTER_KP += 0.2;
+                    ShooterConfig.SHOOTER_KP += 1.0;
                     gainsChanged = true;
                 }
                 if (gamepad1.a && !lastA) {
-                    ShooterConfig.SHOOTER_KP = Math.max(0, ShooterConfig.SHOOTER_KP - 0.2);
+                    ShooterConfig.SHOOTER_KP = Math.max(0, ShooterConfig.SHOOTER_KP - 1.0);
                     gainsChanged = true;
                 }
                 if (gamepad1.right_bumper && !lastRb) {
-                    ShooterConfig.SHOOTER_KF += 0.2;
+                    ShooterConfig.SHOOTER_KF += 0.5;
                     gainsChanged = true;
                 }
                 if (gamepad1.left_bumper && !lastLb) {
-                    ShooterConfig.SHOOTER_KF = Math.max(0, ShooterConfig.SHOOTER_KF - 0.2);
+                    ShooterConfig.SHOOTER_KF = Math.max(0, ShooterConfig.SHOOTER_KF - 0.5);
                     gainsChanged = true;
                 }
                 if (gamepad1.x && !lastX) {
@@ -121,9 +121,8 @@ public class ShooterTuner extends LinearOpMode {
                     secondsToReady = (System.nanoTime() - switchedOnNanos) / 1e9;
                 }
 
-                // Feed only when the wheel is at speed: the same rule the match opmodes use
-                boolean feeding = gamepad1.right_trigger > DriverConfig.TRIGGER_THRESHOLD
-                        && flywheel.isReady();
+                // Feeds straight away, like the match opmodes: no waiting for speed
+                boolean feeding = gamepad1.right_trigger > DriverConfig.TRIGGER_THRESHOLD;
                 boolean intaking = gamepad1.left_trigger > DriverConfig.TRIGGER_THRESHOLD;
                 double intakePower = feeding || intaking ? ShooterConfig.INTAKE_POWER : 0;
                 robot.intakeMotor.setPower(intakePower);
@@ -145,9 +144,9 @@ public class ShooterTuner extends LinearOpMode {
                 flywheel.addTelemetry(telemetry);
                 telemetry.addData("Measured speed", "%.0f rpm (0 = no signal,"
                         + " negative = encoder backwards)", flywheel.getRpm());
-                telemetry.addData("Feeder", feeding ? "FEEDING"
-                        : gamepad1.right_trigger > DriverConfig.TRIGGER_THRESHOLD
-                        ? "WAITING FOR SPEED" : "off");
+                telemetry.addData("Encoder count", "%d (flywheel off, turn the wheel by"
+                        + " hand: this number must change)", flywheel.getEncoderCount());
+                telemetry.addData("Feeder", feeding ? "FEEDING" : "off");
                 telemetry.addData("Battery", "%.1f V", volts);
                 telemetry.addData("Lowest battery since switch-on", lowestVolts == Double.MAX_VALUE
                         ? "-" : String.format("%.1f V", lowestVolts));

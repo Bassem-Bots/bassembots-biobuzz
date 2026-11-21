@@ -26,19 +26,21 @@ public class IntakeShooter {
      * Call every loop.
      *
      * @param intakeHeld  run the intake inward
-     * @param feedHeld    shoot: spins the flywheel up if it is off, and feeds balls
-     *                    whenever the flywheel is at speed
+     * @param feedHeld    shoot: spins the flywheel up if it is off, and runs the
+     *                    intake and transfer straight away (no waiting for speed)
      * @param reverseHeld run the intake and transfer backwards to clear a jam
      */
     public void update(boolean intakeHeld, boolean feedHeld, boolean reverseHeld) {
         // Asking to shoot switches the flywheel on. It is never switched off here:
         // it stays spinning for the next shot until the driver turns it off.
+        // (It will not restart a flywheel that was stopped to protect the motor;
+        // that needs the driver's B button.)
         if (feedHeld) {
-            flywheel.setOn(true);
+            flywheel.requestOn();
         }
         flywheel.update();
 
-        state = ShooterLogic.decide(feedHeld, reverseHeld, intakeHeld, flywheel.isReady());
+        state = ShooterLogic.decide(feedHeld, reverseHeld, intakeHeld);
 
         intake.setPower(ShooterLogic.intakePower(state));
         transfer.setPower(ShooterLogic.transferPower(state));

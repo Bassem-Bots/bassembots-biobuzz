@@ -17,23 +17,21 @@ public class ShooterLogicTest {
     }
 
     @Test
-    public void feedWaitsUntilFlywheelIsReady() {
-        assertEquals(State.WAITING_FOR_SPEED, ShooterLogic.decide(true, false, false, false));
-        assertEquals(State.FEEDING, ShooterLogic.decide(true, false, false, true));
+    public void feedStartsAtOnceWithoutWaitingForTheFlywheel() {
+        assertEquals(State.FEEDING, ShooterLogic.decide(true, false, false));
     }
 
     @Test
     public void feedBeatsReverseBeatsIntake() {
-        assertEquals(State.FEEDING, ShooterLogic.decide(true, true, true, true));
-        assertEquals(State.REVERSING, ShooterLogic.decide(false, true, true, true));
-        assertEquals(State.INTAKING, ShooterLogic.decide(false, false, true, true));
-        assertEquals(State.IDLE, ShooterLogic.decide(false, false, false, true));
+        assertEquals(State.FEEDING, ShooterLogic.decide(true, true, true));
+        assertEquals(State.REVERSING, ShooterLogic.decide(false, true, true));
+        assertEquals(State.INTAKING, ShooterLogic.decide(false, false, true));
+        assertEquals(State.IDLE, ShooterLogic.decide(false, false, false));
     }
 
     @Test
     public void transferOnlyRunsForwardWhenFeeding() {
         assertEquals(1.0, ShooterLogic.transferPower(State.FEEDING), 1e-9);
-        assertEquals(0.0, ShooterLogic.transferPower(State.WAITING_FOR_SPEED), 1e-9);
         assertEquals(0.0, ShooterLogic.transferPower(State.INTAKING), 1e-9);
         assertEquals(0.0, ShooterLogic.transferPower(State.IDLE), 1e-9);
         assertEquals(-1.0, ShooterLogic.transferPower(State.REVERSING), 1e-9);
@@ -49,7 +47,6 @@ public class ShooterLogicTest {
     public void intakeRunsWhenIntakingOrFeeding() {
         assertEquals(1.0, ShooterLogic.intakePower(State.INTAKING), 1e-9);
         assertEquals(1.0, ShooterLogic.intakePower(State.FEEDING), 1e-9);
-        assertEquals(0.0, ShooterLogic.intakePower(State.WAITING_FOR_SPEED), 1e-9);
         assertEquals(-1.0, ShooterLogic.intakePower(State.REVERSING), 1e-9);
     }
 }

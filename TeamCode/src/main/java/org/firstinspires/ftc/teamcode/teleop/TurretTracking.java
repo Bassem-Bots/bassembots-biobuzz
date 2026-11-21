@@ -20,7 +20,7 @@ import org.firstinspires.ftc.teamcode.helpers.TurretTracker;
  *
  * Gamepad 1:
  *   Left trigger / right trigger / X   intake / shoot / reverse
- *                                      (shooting feeds only while the flywheel is at speed)
+ *                                      (shooting does not wait for the flywheel)
  *   B                                  flywheel on / off
  *   Dpad right / left                  flywheel speed +/- 100 rpm
  *   Dpad up / down                     kV +/-  (raise if the turret lags a robot spin)
@@ -58,7 +58,7 @@ public class TurretTracking extends LinearOpMode {
         telemetry.addLine("Tracking " + DriverConfig.TEST_ALLIANCE + " AprilTag clusters");
         telemetry.addLine("Tune: dpad up/down = kV, Y/A = kP, hold LB = fine steps");
         telemetry.addLine("Back = forget target, B = flywheel on/off, dpad left/right = speed");
-        telemetry.addLine("Left trigger = intake, Right trigger = shoot (feeds when at speed),");
+        telemetry.addLine("Left trigger = intake, Right trigger = shoot,");
         telemetry.addLine("X = reverse intake/transfer");
         telemetry.update();
 
