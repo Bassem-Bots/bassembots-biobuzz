@@ -21,7 +21,12 @@ public class TurretConstants {
     // ---------------- TRACKING TUNING ----------------
 
     public static double kP = 0.02;
-    public static double kD = 0.0;
+    // Damping. Acts on turret speed measured by the motor encoder.
+    public static double kD = 0.001;
+    // Feedforward: power per (degree/second) of turret speed needed to cancel robot
+    // rotation. Starting value is 1 / free speed (435 RPM / 2.4 = 1087 deg/s).
+    // If the turret lags when the robot spins raise it; if it leads, lower it.
+    public static double kV = 0.0009;
     // Minimum power to overcome static friction, added in the direction of the error.
     // Must be non-zero or small errors produce too little power to move the gearbox.
     public static double kS = 0.07;
@@ -30,12 +35,21 @@ public class TurretConstants {
     // (press B in the Turret Tracking opmode to flip it live).
     public static double TRACK_SIGN = -1.0;
 
-    // Stop correcting when within this many degrees of the target
-    public static double ANGLE_TOLERANCE_DEG = 1.5;
+    // Inside this many degrees of the target the kS push is dropped (plain P only),
+    // so the turret settles instead of buzzing
+    public static double ANGLE_TOLERANCE_DEG = 0.5;
     // Aim offset in degrees, added to the target bearing (shoot left/right of tag center)
     public static double BEARING_OFFSET_DEG = 0.0;
 
-    public static double MAX_TRACK_POWER = 0.6;
+    // Turret degrees, robot heading and tag bearing are all assumed positive
+    // counter-clockwise seen from above.
+    // Flip BEARING_SIGN if the turret drives AWAY from a tag while the robot is still.
+    public static double BEARING_SIGN = 1.0;
+    // Flip HEADING_SIGN if, with the tag covered, the turret turns WITH the robot
+    // instead of staying pointed at the same spot in the room.
+    public static double HEADING_SIGN = 1.0;
+
+    public static double MAX_TRACK_POWER = 0.8;
     public static double MANUAL_POWER_SCALE = 0.4;
 
     // ---------------- GOBILDA GLOBAL SHUTTER CAMERA (3122-0004-0001) ----------------
