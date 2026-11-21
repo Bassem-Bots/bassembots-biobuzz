@@ -1,0 +1,164 @@
+package org.firstinspires.ftc.teamcode.helpers;
+
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.robotcore.hardware.HardwareMap;
+
+import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
+import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
+
+/**
+ * Keeps the turret pointed at an alliance AprilTag cluster while the robot moves.
+ *
+ * How it works:
+ *   - The turret holds a direction in the FIELD, not a camera bearing. Every loop
+ *     the Pinpoint heading is subtracted, so when the robot spins the turret
+ *     counter-rotates straight away without waiting for the camera.
+ *   - Each new camera frame only CORRECTS that field direction. The correction uses
+ *     the turret angle and heading from when the frame was captured, so camera
+ *     delay does not make the loop overshoot.
+ *   - Losing the tag does not stop the turret. It keeps holding the last known
+ *     direction until the tag is seen again or reset() is called.
+ */
+public class TurretTracker {
+
+    private static final String PINPOINT_NAME = "pinpoint";
+    private static final long MAX_FRAME_AGE_NANOS = 500_000_000L;
+
+    private final Turret turret;
+    private final TurretVision vision;
+    private final GoBildaPinpointDriver pinpoint;
+    private final AngleHistory history = new AngleHistory(64);
+
+    private boolean hasAim = false;
+    private double fieldAimDeg = 0;
+
+    private long lastSeenNanos = 0;
+    private double frameAgeMs = 0;
+    private boolean usedLatencyFallback = false;
+    private double headingDeg = 0;
+    private double headingVelDegPerSec = 0;
+    private String lastCluster = "";
+    private double lastBearing = 0;
+    private double lastRange = 0;
+
+    /**
+     * @param alliancePrefix "RED" or "BLUE"
+     */
+    public TurretTracker(HardwareMap hardwareMap, Turret turret, String alliancePrefix) {
+        this.turret = turret;
+        this.vision = new TurretVision(hardwareMap, alliancePrefix);
+
+        GoBildaPinpointDriver found;
+        try {
+            found = hardwareMap.get(GoBildaPinpointDriver.class, PINPOINT_NAME);
+        } catch (RuntimeException e) {
+            // Not in the robot configuration: track on vision alone
+            found = null;
+        }
+        this.pinpoint = found;
+    }
+
+    /** Call once per loop while tracking. */
+    public void update() {
+        readHeading();
+
+        long now = System.nanoTime();
+        history.add(now, turret.getDegrees(), headingDeg);
+
+        vision.configureCameraIfReady();
+        AprilTagClusterDetection detection = vision.pollFresh();
+
+        if (detection != null) {
+            // Look up where the turret and robot were when this frame was captured
+            long frameTime = detection.frameAcquisitionNanoTime;
+            long age = now - frameTime;
+            usedLatencyFallback = age < 0 || age > MAX_FRAME_AGE_NANOS;
+            if (usedLatencyFallback) {
+                frameTime = now - (long) (TurretConstants.CAMERA_LATENCY_FALLBACK_SEC * 1e9);
+            }
+            double[] then = history.at(frameTime);
+
+            double measured = TurretMath.fieldAimDeg(
+                    then[1], then[0], detection.ftcPose.bearing);
+
+            if (hasAim) {
+                fieldAimDeg += TurretConstants.AIM_FILTER_ALPHA * (measured - fieldAimDeg);
+            } else {
+                fieldAimDeg = measured;
+                hasAim = true;
+            }
+
+            lastSeenNanos = now;
+            frameAgeMs = (now - frameTime) / 1e6;
+            lastCluster = detection.metadata.name;
+            lastBearing = detection.ftcPose.bearing;
+            lastRange = detection.ftcPose.range;
+        }
+
+        if (hasAim) {
+            // When the robot turns one way the turret must turn the other way at the same rate
+            turret.holdAngle(
+                    TurretMath.turretTargetDeg(fieldAimDeg, headingDeg),
+                    -TurretConstants.HEADING_SIGN * headingVelDegPerSec);
+        } else {
+            turret.stop();
+        }
+    }
+
+    /**
+     * Forgets the current aim. The turret stops until the tag is seen again.
+     * Call when leaving manual control so it does not snap back to an old direction.
+     */
+    public void reset() {
+        hasAim = false;
+    }
+
+    public boolean hasAim() {
+        return hasAim;
+    }
+
+    private void readHeading() {
+        if (pinpoint == null) {
+            headingDeg = 0;
+            headingVelDegPerSec = 0;
+            return;
+        }
+        pinpoint.update();
+        double heading = pinpoint.getHeading(UnnormalizedAngleUnit.DEGREES);
+        double velocity = pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.DEGREES);
+
+        // A bad I2C read must not throw the turret around: keep the last good values
+        if (!Double.isNaN(heading) && !Double.isInfinite(heading)) {
+            headingDeg = heading;
+        }
+        headingVelDegPerSec =
+                Double.isNaN(velocity) || Double.isInfinite(velocity) ? 0 : velocity;
+    }
+
+    public void addTelemetry(Telemetry telemetry) {
+        if (pinpoint == null) {
+            telemetry.addLine("PINPOINT MISSING - vision only");
+        }
+        if (!hasAim) {
+            telemetry.addData("Tracking", "NO TARGET YET");
+        } else {
+            double sinceSeenMs = (System.nanoTime() - lastSeenNanos) / 1e6;
+            telemetry.addData("Tracking",
+                    sinceSeenMs < 250 ? "LOCKED" : "HOLDING LAST DIRECTION");
+            telemetry.addData("Since seen ms", "%.0f", sinceSeenMs);
+            telemetry.addData("Cluster", lastCluster);
+            telemetry.addData("Bearing", "%.2f", lastBearing);
+            telemetry.addData("Range", "%.2f", lastRange);
+            telemetry.addData("Frame age ms", "%.0f%s",
+                    frameAgeMs, usedLatencyFallback ? " (fallback)" : "");
+        }
+        telemetry.addData("Vision FPS", "%.1f", vision.getFps());
+        telemetry.addData("Heading", "%.1f", headingDeg);
+        telemetry.addData("Heading rate", "%.0f", headingVelDegPerSec);
+    }
+
+    public void close() {
+        vision.close();
+    }
+}

@@ -44,6 +44,13 @@ public class TurretConstants {
     // instead of staying pointed at the same spot in the room.
     public static double HEADING_SIGN = 1.0;
 
+    // Used only when a camera frame's timestamp is unusable: assumed delay between
+    // a frame being captured and its detection reaching the loop.
+    public static double CAMERA_LATENCY_FALLBACK_SEC = 0.06;
+    // 0..1. How much of each new camera measurement is taken into the aim.
+    // Lower = smoother but slower to follow the robot driving sideways past the tag.
+    public static double AIM_FILTER_ALPHA = 0.5;
+
     public static double MAX_TRACK_POWER = 0.8;
     public static double MANUAL_POWER_SCALE = 0.4;
 
