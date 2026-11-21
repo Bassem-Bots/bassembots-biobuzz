@@ -1,10 +1,10 @@
 package org.firstinspires.ftc.teamcode.helpers;
 
+import org.firstinspires.ftc.teamcode.config.HardwareConfig;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
@@ -30,23 +30,23 @@ public class RobotHardware {
         hwMap = hardwareMap;
     }
     public void init() {
-        leftFrontDrive = hwMap.get(DcMotor.class, "left_front");
-        rightFrontDrive = hwMap.get(DcMotor.class, "right_front");
-        leftBackDrive = hwMap.get(DcMotor.class, "left_back");
-        rightBackDrive = hwMap.get(DcMotor.class, "right_back");
+        leftFrontDrive = hwMap.get(DcMotor.class, HardwareConfig.LEFT_FRONT);
+        rightFrontDrive = hwMap.get(DcMotor.class, HardwareConfig.RIGHT_FRONT);
+        leftBackDrive = hwMap.get(DcMotor.class, HardwareConfig.LEFT_BACK);
+        rightBackDrive = hwMap.get(DcMotor.class, HardwareConfig.RIGHT_BACK);
 
-        shooterMotor = hwMap.get(DcMotor.class, "shooter_motor");
-        shooterTurnMotor = hwMap.get(DcMotorEx.class, "shooter_turn_motor");
-        intakeMotor = hwMap.get(DcMotor.class, "intake_motor");
-        transferMotor = hwMap.get(DcMotor.class, "transfer_motor");
+        shooterMotor = hwMap.get(DcMotor.class, HardwareConfig.SHOOTER_MOTOR);
+        shooterTurnMotor = hwMap.get(DcMotorEx.class, HardwareConfig.TURRET_MOTOR);
+        intakeMotor = hwMap.get(DcMotor.class, HardwareConfig.INTAKE_MOTOR);
+        transferMotor = hwMap.get(DcMotor.class, HardwareConfig.TRANSFER_MOTOR);
 
-        left_intake = hwMap.get(CRServo.class, "left_intake");
-        right_intake = hwMap.get(CRServo.class, "right_intake");
+        left_intake = hwMap.get(CRServo.class, HardwareConfig.LEFT_INTAKE_SERVO);
+        right_intake = hwMap.get(CRServo.class, HardwareConfig.RIGHT_INTAKE_SERVO);
 
-        leftFrontDrive.setDirection(DcMotor.Direction.REVERSE);
-        leftBackDrive.setDirection(DcMotor.Direction.REVERSE);
-        rightFrontDrive.setDirection(DcMotor.Direction.FORWARD);
-        rightBackDrive.setDirection(DcMotor.Direction.FORWARD);
+        leftFrontDrive.setDirection(HardwareConfig.LEFT_FRONT_DIRECTION);
+        leftBackDrive.setDirection(HardwareConfig.LEFT_BACK_DIRECTION);
+        rightFrontDrive.setDirection(HardwareConfig.RIGHT_FRONT_DIRECTION);
+        rightBackDrive.setDirection(HardwareConfig.RIGHT_BACK_DIRECTION);
         leftFrontDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         rightFrontDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         leftBackDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -56,7 +56,7 @@ public class RobotHardware {
         shooterTurnMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         shooterTurnMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
-        shooterMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        shooterMotor.setDirection(HardwareConfig.SHOOTER_DIRECTION);
     }
 
     /**

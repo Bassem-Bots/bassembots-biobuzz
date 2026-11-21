@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.helpers;
 
+import org.firstinspires.ftc.teamcode.config.TurretConfig;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -11,15 +12,15 @@ public class TurretMathTest {
 
     @Before
     public void gains() {
-        TurretConstants.kP = 0.02;
-        TurretConstants.kD = 0.001;
-        TurretConstants.kV = 0.0009;
-        TurretConstants.kS = 0.07;
-        TurretConstants.ANGLE_TOLERANCE_DEG = 0.5;
-        TurretConstants.MAX_TRACK_POWER = 0.8;
-        TurretConstants.HEADING_SIGN = 1;
-        TurretConstants.BEARING_SIGN = 1;
-        TurretConstants.BEARING_OFFSET_DEG = 0;
+        TurretConfig.kP = 0.02;
+        TurretConfig.kD = 0.001;
+        TurretConfig.kV = 0.0009;
+        TurretConfig.kS = 0.07;
+        TurretConfig.ANGLE_TOLERANCE_DEG = 0.5;
+        TurretConfig.MAX_TRACK_POWER = 0.8;
+        TurretConfig.HEADING_SIGN = 1;
+        TurretConfig.BEARING_SIGN = 1;
+        TurretConfig.BEARING_OFFSET_DEG = 0;
     }
 
     @Test
@@ -70,5 +71,27 @@ public class TurretMathTest {
         assertTrue(TurretMath.sameDirection(-135, 225));
         assertTrue(TurretMath.sameDirection(100, 100));
         assertFalse(TurretMath.sameDirection(180, 200));
+    }
+
+    // ftcPose axes: x = right, y = out of the lens, z = up, all relative to the camera.
+
+    @Test
+    public void levelBearingEqualsCameraBearingWhenCameraIsLevel() {
+        // 1 left, 1 ahead
+        assertEquals(45, TurretMath.levelBearingDeg(-1, 1, 0, 0), 1e-9);
+        assertEquals(-45, TurretMath.levelBearingDeg(1, 1, 0, 0), 1e-9);
+    }
+
+    // Camera tilted 45 up. A tag 1 left and 1 ahead on the floor plan is 45 degrees
+    // left for the turret, wherever it sits in the picture.
+    @Test
+    public void levelBearingUndoesCameraTilt() {
+        double r = Math.sqrt(0.5);
+        // tag at camera height: low in the picture (the raw camera bearing would be 54.7)
+        assertEquals(45, TurretMath.levelBearingDeg(-1, r, -r, 45), 1e-9);
+        // tag in the centre of the picture, so 1 above the camera (raw would be 35.3)
+        assertEquals(45, TurretMath.levelBearingDeg(-1, Math.sqrt(2), 0, 45), 1e-9);
+        // straight ahead stays straight ahead
+        assertEquals(0, TurretMath.levelBearingDeg(0, 2, 0.3, 45), 1e-9);
     }
 }

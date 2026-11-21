@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.helpers;
 
+import org.firstinspires.ftc.teamcode.config.TurretConfig;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
 public class Turret {
@@ -20,7 +21,7 @@ public class Turret {
      * @param input - joystick value from -1 to 1
      */
     public void manual(double input) {
-        applyCommanded(input * TurretConstants.MANUAL_POWER_SCALE * TurretConstants.POWER_SIGN);
+        applyCommanded(input * TurretConfig.MANUAL_POWER_SCALE * TurretConfig.POWER_SIGN);
     }
 
     /**
@@ -39,8 +40,8 @@ public class Turret {
         // Aim for a little inside the soft limits so overshoot does not land past them
         double target = TurretMath.wrapIntoLimits(
                 targetDeg, degrees,
-                TurretConstants.MIN_LIMIT_DEG + TurretConstants.LIMIT_MARGIN_DEG,
-                TurretConstants.MAX_LIMIT_DEG - TurretConstants.LIMIT_MARGIN_DEG);
+                TurretConfig.MIN_LIMIT_DEG + TurretConfig.LIMIT_MARGIN_DEG,
+                TurretConfig.MAX_LIMIT_DEG - TurretConfig.LIMIT_MARGIN_DEG);
 
         // If the real target is out of reach the turret is parked at a limit, which
         // is not moving: feedforward here would push it through or off the limit.
@@ -61,9 +62,9 @@ public class Turret {
     private void applyCommanded(double commanded) {
         double degrees = getDegrees();
 
-        if (degrees >= TurretConstants.MAX_LIMIT_DEG && commanded > 0) {
+        if (degrees >= TurretConfig.MAX_LIMIT_DEG && commanded > 0) {
             commanded = 0;
-        } else if (degrees <= TurretConstants.MIN_LIMIT_DEG && commanded < 0) {
+        } else if (degrees <= TurretConfig.MIN_LIMIT_DEG && commanded < 0) {
             commanded = 0;
         }
 
@@ -72,11 +73,11 @@ public class Turret {
     }
 
     public double getDegrees() {
-        return (motor.getCurrentPosition() - startingPosition) / TurretConstants.TICKS_PER_DEGREE;
+        return (motor.getCurrentPosition() - startingPosition) / TurretConfig.TICKS_PER_DEGREE;
     }
 
     public double getVelocityDegPerSec() {
-        return motor.getVelocity() / TurretConstants.TICKS_PER_DEGREE;
+        return motor.getVelocity() / TurretConfig.TICKS_PER_DEGREE;
     }
 
     public int getTicks() {

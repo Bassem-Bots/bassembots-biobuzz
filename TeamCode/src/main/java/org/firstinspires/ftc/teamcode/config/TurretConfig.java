@@ -1,6 +1,14 @@
-package org.firstinspires.ftc.teamcode.helpers;
+package org.firstinspires.ftc.teamcode.config;
 
-public class TurretConstants {
+/**
+ * TURRET SETTINGS. Everything about the turret mechanism and how it tracks.
+ *
+ * Values marked "final" describe the robot as built; change them only if the robot
+ * changes. The others are tuning values: the Turret Tuner and Turret Tracking
+ * opmodes change them live from the gamepad, but those changes are lost on
+ * restart, so copy the numbers you settle on back into this file.
+ */
+public class TurretConfig {
 
     // ---------------- MECHANICAL ----------------
 
@@ -29,7 +37,10 @@ public class TurretConstants {
     public static final double POWER_SIGN = -1.0;
 
     // ---------------- TRACKING TUNING ----------------
+    // Tune kP, kD, kS in the "Turret Tuner" opmode, then kV in "Turret Tracking".
 
+
+    // Main gain: motor power per degree of error. Too low = slow, too high = overshoot.
     public static double kP = 0.02;
     // Damping. Acts on turret speed measured by the motor encoder.
     public static double kD = 0.001;
@@ -54,38 +65,12 @@ public class TurretConstants {
     // instead of staying pointed at the same spot in the room.
     public static double HEADING_SIGN = 1.0;
 
-    // Used only when a camera frame's timestamp is unusable: assumed delay between
-    // a frame being captured and its detection reaching the loop.
-    public static double CAMERA_LATENCY_FALLBACK_SEC = 0.06;
     // 0..1. How much of each new camera measurement is taken into the aim.
     // Lower = smoother but slower to follow the robot driving sideways past the tag.
     public static double AIM_FILTER_ALPHA = 0.5;
 
+    // Most motor power tracking may use (0..1)
     public static double MAX_TRACK_POWER = 0.8;
+    // Turret power at full stick / bumper in MANUAL mode (0..1)
     public static double MANUAL_POWER_SCALE = 0.4;
-
-    // ---------------- GOBILDA GLOBAL SHUTTER CAMERA (3122-0004-0001) ----------------
-    // OV9782, USB VID 0xC45 / PID 0x366, calibrated by goBILDA at each resolution.
-    // If you change the resolution, change the intrinsics to match:
-    //   1280x800: 908.758, 908.758, 696.345, 376.979
-    //   1280x720: 908.683, 908.683, 706.785, 337.571
-    //    800x600: 684.509, 684.509, 444.832, 283.680
-    //    640x480: 545.584, 545.584, 350.588, 223.150
-    //    320x240: 270.260, 270.260, 173.207, 120.382
-    public static final String CAMERA_NAME = "Webcam 1";
-    public static final int CAMERA_WIDTH = 640;
-    public static final int CAMERA_HEIGHT = 480;
-
-    public static final double CAMERA_FX = 545.584;
-    public static final double CAMERA_FY = 545.584;
-    public static final double CAMERA_CX = 350.588;
-    public static final double CAMERA_CY = 223.150;
-
-    // Short manual exposure so the tag is not smeared while the robot moves.
-    // Raise one step at a time (max about 5) if the image is too dark to detect.
-    public static long CAMERA_EXPOSURE_MS = 2;
-    // Clipped to what the camera supports. High gain makes up for the short exposure.
-    public static int CAMERA_GAIN = 255;
-    // Higher = faster detection but shorter range
-    public static float APRILTAG_DECIMATION = 3f;
 }

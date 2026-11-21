@@ -1,0 +1,41 @@
+package org.firstinspires.ftc.teamcode.config;
+
+import com.qualcomm.robotcore.hardware.DcMotorSimple.Direction;
+
+/**
+ * HARDWARE NAMES AND DIRECTIONS.
+ *
+ * Each name must match the robot configuration on the Driver Station exactly.
+ * If a mechanism runs backwards, flip its direction here.
+ * (The camera name is in CameraConfig. The autonomous drive setup is separate, in
+ * utils/pedro/Constants.java, and must be kept in step with the drive names here.)
+ */
+public class HardwareConfig {
+
+    // ---------------- DRIVE MOTORS ----------------
+    public static final String LEFT_FRONT = "left_front";
+    public static final String RIGHT_FRONT = "right_front";
+    public static final String LEFT_BACK = "left_back";
+    public static final String RIGHT_BACK = "right_back";
+
+    public static final Direction LEFT_FRONT_DIRECTION = Direction.REVERSE;
+    public static final Direction LEFT_BACK_DIRECTION = Direction.REVERSE;
+    public static final Direction RIGHT_FRONT_DIRECTION = Direction.FORWARD;
+    public static final Direction RIGHT_BACK_DIRECTION = Direction.FORWARD;
+
+    // ---------------- MECHANISM MOTORS ----------------
+    public static final String SHOOTER_MOTOR = "shooter_motor";
+    public static final Direction SHOOTER_DIRECTION = Direction.REVERSE;
+    // Turret motor. Its encoder cable must be plugged into the same port.
+    public static final String TURRET_MOTOR = "shooter_turn_motor";
+    public static final String INTAKE_MOTOR = "intake_motor";
+    public static final String TRANSFER_MOTOR = "transfer_motor";
+
+    // ---------------- SERVOS ----------------
+    public static final String LEFT_INTAKE_SERVO = "left_intake";
+    public static final String RIGHT_INTAKE_SERVO = "right_intake";
+
+    // ---------------- SENSORS ----------------
+    // goBILDA Pinpoint odometry computer (used for turret tracking and autonomous)
+    public static final String PINPOINT = "pinpoint";
+}

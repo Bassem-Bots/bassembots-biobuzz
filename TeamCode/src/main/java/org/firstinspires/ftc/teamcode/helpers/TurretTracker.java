@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.helpers;
 
+import org.firstinspires.ftc.teamcode.config.CameraConfig;
+import org.firstinspires.ftc.teamcode.config.HardwareConfig;
+import org.firstinspires.ftc.teamcode.config.TurretConfig;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
@@ -22,7 +25,6 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
  */
 public class TurretTracker {
 
-    private static final String PINPOINT_NAME = "pinpoint";
     private static final long MAX_FRAME_AGE_NANOS = 500_000_000L;
 
     private final Turret turret;
@@ -52,7 +54,7 @@ public class TurretTracker {
 
         GoBildaPinpointDriver found;
         try {
-            found = hardwareMap.get(GoBildaPinpointDriver.class, PINPOINT_NAME);
+            found = hardwareMap.get(GoBildaPinpointDriver.class, HardwareConfig.PINPOINT);
         } catch (RuntimeException e) {
             // Not in the robot configuration: track on vision alone
             found = null;
@@ -76,33 +78,39 @@ public class TurretTracker {
             long age = now - frameTime;
             usedLatencyFallback = age < 0 || age > MAX_FRAME_AGE_NANOS;
             if (usedLatencyFallback) {
-                frameTime = now - (long) (TurretConstants.CAMERA_LATENCY_FALLBACK_SEC * 1e9);
+                frameTime = now - (long) (CameraConfig.CAMERA_LATENCY_FALLBACK_SEC * 1e9);
             }
             double[] then = history.at(frameTime);
 
-            double measured = TurretMath.fieldAimDeg(
-                    then[1], then[0], detection.ftcPose.bearing);
+            // The camera is tilted up, so turn its reading into a level left/right angle
+            double bearing = TurretMath.levelBearingDeg(
+                    detection.ftcPose.x, detection.ftcPose.y, detection.ftcPose.z,
+                    CameraConfig.CAMERA_PITCH_DEG);
+            double measured = TurretMath.fieldAimDeg(then[1], then[0], bearing);
 
-            if (hasAim) {
-                fieldAimDeg = TurretMath.blendAim(
-                        fieldAimDeg, measured, TurretConstants.AIM_FILTER_ALPHA);
-            } else {
-                fieldAimDeg = measured;
-                hasAim = true;
+            // A bad pose must not poison the aim: ignore that frame
+            if (!Double.isNaN(measured) && !Double.isInfinite(measured)) {
+                if (hasAim) {
+                    fieldAimDeg = TurretMath.blendAim(
+                            fieldAimDeg, measured, TurretConfig.AIM_FILTER_ALPHA);
+                } else {
+                    fieldAimDeg = measured;
+                    hasAim = true;
+                }
+
+                lastSeenNanos = now;
+                frameAgeMs = (now - frameTime) / 1e6;
+                lastCluster = detection.metadata.name;
+                lastBearing = bearing;
+                lastRange = detection.ftcPose.range;
             }
-
-            lastSeenNanos = now;
-            frameAgeMs = (now - frameTime) / 1e6;
-            lastCluster = detection.metadata.name;
-            lastBearing = detection.ftcPose.bearing;
-            lastRange = detection.ftcPose.range;
         }
 
         if (hasAim) {
             // When the robot turns one way the turret must turn the other way at the same rate
             turret.holdAngle(
                     TurretMath.turretTargetDeg(fieldAimDeg, headingDeg),
-                    -TurretConstants.HEADING_SIGN * headingVelDegPerSec);
+                    -TurretConfig.HEADING_SIGN * headingVelDegPerSec);
         } else {
             turret.stop();
         }

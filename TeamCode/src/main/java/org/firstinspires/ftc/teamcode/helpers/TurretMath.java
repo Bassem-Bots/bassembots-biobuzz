@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.helpers;
 
+import org.firstinspires.ftc.teamcode.config.TurretConfig;
+
 /**
  * Pure turret aiming math. No hardware classes in here so it can be unit tested
  * on a laptop (see TurretMathTest).
@@ -19,15 +21,33 @@ public final class TurretMath {
      * @param bearingDeg tag bearing reported by the camera for that frame
      */
     public static double fieldAimDeg(double headingDeg, double turretDeg, double bearingDeg) {
-        return TurretConstants.HEADING_SIGN * headingDeg
+        return TurretConfig.HEADING_SIGN * headingDeg
                 + turretDeg
-                + TurretConstants.BEARING_SIGN * bearingDeg
-                + TurretConstants.BEARING_OFFSET_DEG;
+                + TurretConfig.BEARING_SIGN * bearingDeg
+                + TurretConfig.BEARING_OFFSET_DEG;
+    }
+
+    /**
+     * Left/right angle to a tag as the turret sees it, from a camera that is tilted
+     * up. The camera's own "bearing" is measured in its tilted picture, so it is too
+     * big for tags low in the picture and too small for tags high in it. This uses
+     * the tag's position to undo the tilt.
+     *
+     * @param x        tag position right of the camera (ftcPose.x)
+     * @param y        tag position out along the lens (ftcPose.y)
+     * @param z        tag position above the lens line (ftcPose.z)
+     * @param pitchDeg how far the camera is tilted up from level
+     * @return degrees, positive = tag is to the left, same convention as ftcPose.bearing
+     */
+    public static double levelBearingDeg(double x, double y, double z, double pitchDeg) {
+        double pitch = Math.toRadians(pitchDeg);
+        double levelForward = y * Math.cos(pitch) - z * Math.sin(pitch);
+        return Math.toDegrees(Math.atan2(-x, levelForward));
     }
 
     /** Turret angle that points along fieldAimDeg at the current robot heading. */
     public static double turretTargetDeg(double fieldAimDeg, double headingDeg) {
-        return fieldAimDeg - TurretConstants.HEADING_SIGN * headingDeg;
+        return fieldAimDeg - TurretConfig.HEADING_SIGN * headingDeg;
     }
 
     /**
@@ -68,16 +88,16 @@ public final class TurretMath {
     public static double holdPower(
             double errorDeg, double measuredVelDegPerSec, double targetVelDegPerSec) {
 
-        double power = TurretConstants.kP * errorDeg
-                + TurretConstants.kD * (targetVelDegPerSec - measuredVelDegPerSec)
-                + TurretConstants.kV * targetVelDegPerSec;
+        double power = TurretConfig.kP * errorDeg
+                + TurretConfig.kD * (targetVelDegPerSec - measuredVelDegPerSec)
+                + TurretConfig.kV * targetVelDegPerSec;
 
-        if (Math.abs(errorDeg) > TurretConstants.ANGLE_TOLERANCE_DEG) {
-            power += TurretConstants.kS * Math.signum(errorDeg);
+        if (Math.abs(errorDeg) > TurretConfig.ANGLE_TOLERANCE_DEG) {
+            power += TurretConfig.kS * Math.signum(errorDeg);
         }
 
-        return Math.max(-TurretConstants.MAX_TRACK_POWER,
-                Math.min(TurretConstants.MAX_TRACK_POWER, power));
+        return Math.max(-TurretConfig.MAX_TRACK_POWER,
+                Math.min(TurretConfig.MAX_TRACK_POWER, power));
     }
 
     /** Wraps an angle difference into -180..180 degrees. */

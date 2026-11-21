@@ -1,12 +1,13 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
+import org.firstinspires.ftc.teamcode.config.DriverConfig;
+import org.firstinspires.ftc.teamcode.config.TurretConfig;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.helpers.IntakeShooter;
 import org.firstinspires.ftc.teamcode.helpers.RobotHardware;
 import org.firstinspires.ftc.teamcode.helpers.Turret;
-import org.firstinspires.ftc.teamcode.helpers.TurretConstants;
 import org.firstinspires.ftc.teamcode.helpers.TurretTracker;
 
 /**
@@ -65,8 +66,8 @@ public class TurretTracking extends LinearOpMode {
                 tracker.update();
 
                 intakeShooter.update(
-                        gamepad1.left_trigger > 0.1,
-                        gamepad1.right_trigger > 0.1,
+                        gamepad1.left_trigger > DriverConfig.TRIGGER_THRESHOLD,
+                        gamepad1.right_trigger > DriverConfig.TRIGGER_THRESHOLD,
                         gamepad1.x
                 );
 
@@ -74,12 +75,12 @@ public class TurretTracking extends LinearOpMode {
                 tracker.addTelemetry(telemetry);
                 telemetry.addData("Turret Angle", "%.2f", turret.getDegrees());
                 telemetry.addData("Motor Power", "%.4f", turret.getPower());
-                telemetry.addData("kV (dpad)", "%.5f", TurretConstants.kV);
-                telemetry.addData("kP (Y/A)", "%.4f", TurretConstants.kP);
+                telemetry.addData("kV (dpad)", "%.5f", TurretConfig.kV);
+                telemetry.addData("kP (Y/A)", "%.4f", TurretConfig.kP);
                 telemetry.addData("Loop Hz", "%.0f", loopHz);
 
                 double deg = turret.getDegrees();
-                if (deg >= TurretConstants.MAX_LIMIT_DEG || deg <= TurretConstants.MIN_LIMIT_DEG) {
+                if (deg >= TurretConfig.MAX_LIMIT_DEG || deg <= TurretConfig.MIN_LIMIT_DEG) {
                     telemetry.addLine("AT SOFT LIMIT");
                 }
 
@@ -93,22 +94,22 @@ public class TurretTracking extends LinearOpMode {
     }
 
     // Edge-detected so each press changes a gain once. Values reset to
-    // TurretConstants defaults on restart, so copy final numbers back into that file.
+    // TurretConfig defaults on restart, so copy final numbers back into that file.
     private void updateTuning(TurretTracker tracker) {
 
         double scale = gamepad1.left_bumper ? 0.1 : 1.0;
 
         if (gamepad1.dpad_up && !lastUp) {
-            TurretConstants.kV += 0.0001 * scale;
+            TurretConfig.kV += 0.0001 * scale;
         }
         if (gamepad1.dpad_down && !lastDown) {
-            TurretConstants.kV = Math.max(0, TurretConstants.kV - 0.0001 * scale);
+            TurretConfig.kV = Math.max(0, TurretConfig.kV - 0.0001 * scale);
         }
         if (gamepad1.y && !lastY) {
-            TurretConstants.kP += 0.001 * scale;
+            TurretConfig.kP += 0.001 * scale;
         }
         if (gamepad1.a && !lastA) {
-            TurretConstants.kP = Math.max(0, TurretConstants.kP - 0.001 * scale);
+            TurretConfig.kP = Math.max(0, TurretConfig.kP - 0.001 * scale);
         }
         if (gamepad1.b && !lastB) {
             tracker.reset();

@@ -39,10 +39,30 @@ Effect of the wrong value: every turret angle the code reports is 4.2% too large
 
 | Item | Code value | Why not |
 |---|---|---|
-| Camera position and aim | intrinsics only, `BEARING_OFFSET_DEG = 0` | No camera in the CAD |
+| Camera aim (which way the lens faces, tilt) | `CameraConfig.CAMERA_PITCH_DEG = 45` | No camera body in the CAD, only its mounting pad. Direction and tilt confirmed by the team (see Camera mount below) |
 | Pinpoint pod offsets | X -2.2609 in, Y -1.6412 in (`utils/pedro/Constants.java:34-35`) | No Pinpoint or odometry pods in the CAD |
 | Turret soft limits | -135 to 180 degrees | No hard stops or wiring in the CAD |
 | Motor directions, ports, encoder polarity | `RobotHardware.java`, `POWER_SIGN` | Not CAD information |
+
+### Camera mount (checked 2026-11-21, after the gearing task)
+
+The mount is a raised pad on top of the turret part named `Part 3`, above the flywheel.
+
+| Measurement | Value |
+|---|---|
+| Pad | 50 mm x 50 mm, 15 mm tall, top face flat and horizontal |
+| Holes | four M4 holes on a 32 mm square, drilled vertically, with nut slots underneath |
+| Left/right position | centred on the turret rotation axis (both at X 0.3 mm) |
+| Front/back position | pad centre is 82 mm from the turret rotation axis, on the intake side with the turret as drawn |
+| Height | top face is 358 mm (14.1 in) above the floor |
+
+What this means for the code:
+
+- No sideways offset, so `BEARING_OFFSET_DEG = 0` is right as far as the mount goes.
+- Confirmed by the team on 2026-11-21: the lens faces the shooter motor side of the turret (the way the balls leave), tilted 45 degrees up, upright.
+- The camera therefore sits 82 mm behind the turret axis along its own view and reads bearings slightly small (about 8% at 1 m, 4% at 2 m). The error is zero when the tag is centred, so the turret still settles on the tag. No code change made for this.
+- The 45 degree tilt is corrected in code: `CameraConfig.CAMERA_PITCH_DEG` and `TurretMath.levelBearingDeg`.
+- The camera runs at 1280 x 800 (about 70 degrees wide, 47 degrees tall). With the 45 degree tilt it only sees from about 20 to 68 degrees above level. A tag lower than 20 degrees above the camera is out of the picture.
 
 ### Other things noticed in the CAD
 

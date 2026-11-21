@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.helpers;
 
+import org.firstinspires.ftc.teamcode.config.CameraConfig;
 import android.util.Size;
 
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -43,17 +44,17 @@ public class TurretVision {
         // goBILDA Global Shutter USB Camera (3122-0004-0001)
         aprilTag = new AprilTagProcessor.Builder()
                 .setLensIntrinsics(
-                        TurretConstants.CAMERA_FX,
-                        TurretConstants.CAMERA_FY,
-                        TurretConstants.CAMERA_CX,
-                        TurretConstants.CAMERA_CY)
+                        CameraConfig.CAMERA_FX,
+                        CameraConfig.CAMERA_FY,
+                        CameraConfig.CAMERA_CX,
+                        CameraConfig.CAMERA_CY)
                 .build();
-        aprilTag.setDecimation(TurretConstants.APRILTAG_DECIMATION);
+        aprilTag.setDecimation(CameraConfig.APRILTAG_DECIMATION);
 
         visionPortal = new VisionPortal.Builder()
-                .setCamera(hardwareMap.get(WebcamName.class, TurretConstants.CAMERA_NAME))
+                .setCamera(hardwareMap.get(WebcamName.class, CameraConfig.CAMERA_NAME))
                 .setCameraResolution(
-                        new Size(TurretConstants.CAMERA_WIDTH, TurretConstants.CAMERA_HEIGHT))
+                        new Size(CameraConfig.CAMERA_WIDTH, CameraConfig.CAMERA_HEIGHT))
                 .setStreamFormat(VisionPortal.StreamFormat.MJPEG)
                 .enableLiveView(false)
                 .addProcessor(aprilTag)
@@ -100,7 +101,7 @@ public class TurretVision {
         long exposureMs = Math.max(
                 exposure.getMinExposure(TimeUnit.MILLISECONDS),
                 Math.min(exposure.getMaxExposure(TimeUnit.MILLISECONDS),
-                        TurretConstants.CAMERA_EXPOSURE_MS));
+                        CameraConfig.CAMERA_EXPOSURE_MS));
         if (!exposure.setExposure(exposureMs, TimeUnit.MILLISECONDS)) {
             return false;
         }
@@ -110,7 +111,7 @@ public class TurretVision {
         GainControl gain = visionPortal.getCameraControl(GainControl.class);
         if (gain != null) {
             int value = (int) Range.clip(
-                    TurretConstants.CAMERA_GAIN, gain.getMinGain(), gain.getMaxGain());
+                    CameraConfig.CAMERA_GAIN, gain.getMinGain(), gain.getMaxGain());
             gainStatus = gain.setGain(value) ? "gain " + value : "gain NOT set";
         }
 

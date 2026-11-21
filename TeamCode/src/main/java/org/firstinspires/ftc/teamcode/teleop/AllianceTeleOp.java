@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
+import org.firstinspires.ftc.teamcode.config.DriverConfig;
+import org.firstinspires.ftc.teamcode.config.ShooterConfig;
+import org.firstinspires.ftc.teamcode.config.TurretConfig;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.Range;
 
@@ -7,7 +10,6 @@ import org.firstinspires.ftc.teamcode.helpers.DriveTrain;
 import org.firstinspires.ftc.teamcode.helpers.IntakeShooter;
 import org.firstinspires.ftc.teamcode.helpers.RobotHardware;
 import org.firstinspires.ftc.teamcode.helpers.Turret;
-import org.firstinspires.ftc.teamcode.helpers.TurretConstants;
 import org.firstinspires.ftc.teamcode.helpers.TurretTracker;
 
 /**
@@ -25,7 +27,7 @@ import org.firstinspires.ftc.teamcode.helpers.TurretTracker;
  *   Bumpers (manual)    turret left / right (gamepad 2 left stick X also works)
  *
  * Gamepad 2 (live tracking tuning, resets on robot restart, copy results into
- * TurretConstants). Tune kP/kD/kS in the "Turret Tuner" opmode first.
+ * TurretConfig). Tune kP/kD/kS in the "Turret Tuner" opmode first.
  *   Left stick X        turret left / right (manual mode)
  *   Dpad up / down      kP +/-
  *   Dpad left / right   kD -/+
@@ -33,9 +35,6 @@ import org.firstinspires.ftc.teamcode.helpers.TurretTracker;
  *   Hold A              fine steps
  */
 public abstract class AllianceTeleOp extends LinearOpMode {
-
-    private static final double SHOOTER_POWER_STEP = 0.05;
-    private static final double MIN_SHOOTER_POWER = 0.1;
 
     private enum TurretMode { TRACKING, MANUAL }
 
@@ -47,7 +46,9 @@ public abstract class AllianceTeleOp extends LinearOpMode {
     private IntakeShooter intakeShooter;
     private TurretTracker tracker;
 
-    private TurretMode turretMode = TurretMode.TRACKING;
+    private TurretMode turretMode = DriverConfig.TURRET_STARTS_IN_TRACKING
+            ? TurretMode.TRACKING
+            : TurretMode.MANUAL;
     private boolean lastY, lastUp, lastDown;
     private boolean lastUp2, lastDown2, lastLeft2, lastRight2, lastLb2, lastRb2;
 
@@ -78,7 +79,7 @@ public abstract class AllianceTeleOp extends LinearOpMode {
         tracker = new TurretTracker(hardwareMap, turret, alliance);
 
         telemetry.addLine("BIOBUZZ " + alliance + " TeleOp initialized");
-        telemetry.addLine("Turret starts in TRACKING (Y toggles MANUAL)");
+        telemetry.addLine("Turret starts in " + turretMode + " (Y toggles)");
         telemetry.update();
 
         waitForStart();
@@ -107,8 +108,8 @@ public abstract class AllianceTeleOp extends LinearOpMode {
                 }
 
                 intakeShooter.update(
-                        gamepad1.left_trigger > 0.1,
-                        gamepad1.right_trigger > 0.1,
+                        gamepad1.left_trigger > DriverConfig.TRIGGER_THRESHOLD,
+                        gamepad1.right_trigger > DriverConfig.TRIGGER_THRESHOLD,
                         gamepad1.x
                 );
                 updateIntakeServos();
@@ -137,12 +138,12 @@ public abstract class AllianceTeleOp extends LinearOpMode {
         }
         if (gamepad1.dpad_up && !lastUp) {
             intakeShooter.setShooterPower(
-                    intakeShooter.getShooterPower() + SHOOTER_POWER_STEP);
+                    intakeShooter.getShooterPower() + ShooterConfig.SHOOTER_POWER_STEP);
         }
         if (gamepad1.dpad_down && !lastDown) {
             intakeShooter.setShooterPower(Math.max(
-                    MIN_SHOOTER_POWER,
-                    intakeShooter.getShooterPower() - SHOOTER_POWER_STEP));
+                    ShooterConfig.MIN_SHOOTER_POWER,
+                    intakeShooter.getShooterPower() - ShooterConfig.SHOOTER_POWER_STEP));
         }
 
         lastY = gamepad1.y;
@@ -156,22 +157,22 @@ public abstract class AllianceTeleOp extends LinearOpMode {
         double scale = gamepad2.a ? 0.1 : 1.0;
 
         if (gamepad2.dpad_up && !lastUp2) {
-            TurretConstants.kP += 0.001 * scale;
+            TurretConfig.kP += 0.001 * scale;
         }
         if (gamepad2.dpad_down && !lastDown2) {
-            TurretConstants.kP = Math.max(0, TurretConstants.kP - 0.001 * scale);
+            TurretConfig.kP = Math.max(0, TurretConfig.kP - 0.001 * scale);
         }
         if (gamepad2.dpad_right && !lastRight2) {
-            TurretConstants.kD += 0.0005 * scale;
+            TurretConfig.kD += 0.0005 * scale;
         }
         if (gamepad2.dpad_left && !lastLeft2) {
-            TurretConstants.kD = Math.max(0, TurretConstants.kD - 0.0005 * scale);
+            TurretConfig.kD = Math.max(0, TurretConfig.kD - 0.0005 * scale);
         }
         if (gamepad2.right_bumper && !lastRb2) {
-            TurretConstants.kV += 0.0001 * scale;
+            TurretConfig.kV += 0.0001 * scale;
         }
         if (gamepad2.left_bumper && !lastLb2) {
-            TurretConstants.kV = Math.max(0, TurretConstants.kV - 0.0001 * scale);
+            TurretConfig.kV = Math.max(0, TurretConfig.kV - 0.0001 * scale);
         }
 
         lastUp2 = gamepad2.dpad_up;
@@ -188,10 +189,10 @@ public abstract class AllianceTeleOp extends LinearOpMode {
         switch (intakeShooter.getState()) {
             case INTAKING:
             case FEEDING:
-                power = IntakeShooter.INTAKE_POWER;
+                power = ShooterConfig.INTAKE_POWER;
                 break;
             case REVERSING:
-                power = -IntakeShooter.INTAKE_POWER;
+                power = -ShooterConfig.INTAKE_POWER;
                 break;
             default:
                 power = 0;
@@ -211,7 +212,7 @@ public abstract class AllianceTeleOp extends LinearOpMode {
         telemetry.addData("Turret Angle", "%.2f", turret.getDegrees());
         telemetry.addData("Turret Power", "%.4f", turret.getPower());
         telemetry.addData("kP / kD / kV", "%.4f / %.5f / %.5f",
-                TurretConstants.kP, TurretConstants.kD, TurretConstants.kV);
+                TurretConfig.kP, TurretConfig.kD, TurretConfig.kV);
         telemetry.update();
     }
 }
