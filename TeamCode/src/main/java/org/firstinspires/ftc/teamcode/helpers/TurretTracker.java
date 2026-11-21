@@ -36,6 +36,7 @@ public class TurretTracker {
     private long lastSeenNanos = 0;
     private double frameAgeMs = 0;
     private boolean usedLatencyFallback = false;
+    private boolean pinpointReady = false;
     private double headingDeg = 0;
     private double headingVelDegPerSec = 0;
     private String lastCluster = "";
@@ -83,7 +84,8 @@ public class TurretTracker {
                     then[1], then[0], detection.ftcPose.bearing);
 
             if (hasAim) {
-                fieldAimDeg += TurretConstants.AIM_FILTER_ALPHA * (measured - fieldAimDeg);
+                fieldAimDeg = TurretMath.blendAim(
+                        fieldAimDeg, measured, TurretConstants.AIM_FILTER_ALPHA);
             } else {
                 fieldAimDeg = measured;
                 hasAim = true;
@@ -127,6 +129,15 @@ public class TurretTracker {
             return;
         }
         pinpoint.update();
+
+        // Unplugged, calibrating or a failed read: do not trust the numbers. Keep the
+        // last good heading and stop feeding forward, so tracking carries on from vision.
+        pinpointReady = pinpoint.getDeviceStatus() == GoBildaPinpointDriver.DeviceStatus.READY;
+        if (!pinpointReady) {
+            headingVelDegPerSec = 0;
+            return;
+        }
+
         double heading = pinpoint.getHeading(UnnormalizedAngleUnit.DEGREES);
         double velocity = pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.DEGREES);
 
@@ -141,6 +152,8 @@ public class TurretTracker {
     public void addTelemetry(Telemetry telemetry) {
         if (pinpoint == null) {
             telemetry.addLine("PINPOINT MISSING - vision only");
+        } else if (!pinpointReady) {
+            telemetry.addLine("PINPOINT NOT RESPONDING - vision only");
         }
         if (!hasAim) {
             telemetry.addData("Tracking", "NO TARGET YET");
@@ -156,6 +169,7 @@ public class TurretTracker {
                     frameAgeMs, usedLatencyFallback ? " (fallback)" : "");
         }
         telemetry.addData("Vision FPS", "%.1f", vision.getFps());
+        telemetry.addData("Exposure", vision.getExposureStatus());
         telemetry.addData("Heading", "%.1f", headingDeg);
         telemetry.addData("Heading rate", "%.0f", headingVelDegPerSec);
     }

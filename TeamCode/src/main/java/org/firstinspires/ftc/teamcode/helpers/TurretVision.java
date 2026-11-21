@@ -28,7 +28,11 @@ public class TurretVision {
     private final AprilTagProcessor aprilTag;
     private final VisionPortal visionPortal;
 
+    private static final int MAX_CONFIGURE_ATTEMPTS = 50;
+
     private boolean cameraConfigured = false;
+    private int configureAttempts = 0;
+    private String exposureStatus = "not set yet (camera starting)";
 
     /**
      * @param alliancePrefix "RED" or "BLUE"; only clusters whose name starts with it are tracked
@@ -58,7 +62,10 @@ public class TurretVision {
 
     /**
      * Applies manual exposure and gain. The camera only accepts these once it is
-     * streaming, so call this every loop until it returns true.
+     * streaming, and needs a moment between switching to manual and taking the
+     * exposure value, so this does one step per call. Call it every loop.
+     *
+     * @return true once it has finished (check getExposureStatus() for the result)
      */
     public boolean configureCameraIfReady() {
         if (cameraConfigured) {
@@ -69,21 +76,52 @@ public class TurretVision {
         }
 
         ExposureControl exposure = visionPortal.getCameraControl(ExposureControl.class);
-        if (exposure != null) {
-            if (exposure.getMode() != ExposureControl.Mode.Manual) {
-                exposure.setMode(ExposureControl.Mode.Manual);
-            }
-            exposure.setExposure(TurretConstants.CAMERA_EXPOSURE_MS, TimeUnit.MILLISECONDS);
+        if (exposure == null
+                || !exposure.isExposureSupported()
+                || !exposure.isModeSupported(ExposureControl.Mode.Manual)) {
+            exposureStatus = "AUTO (camera has no manual exposure) - expect blur when moving";
+            cameraConfigured = true;
+            return true;
         }
 
+        if (++configureAttempts > MAX_CONFIGURE_ATTEMPTS) {
+            exposureStatus = "AUTO (setting manual exposure FAILED) - expect blur when moving";
+            cameraConfigured = true;
+            return true;
+        }
+
+        // Step 1: switch to manual, then come back next loop to set the value
+        if (exposure.getMode() != ExposureControl.Mode.Manual) {
+            exposure.setMode(ExposureControl.Mode.Manual);
+            return false;
+        }
+
+        // Step 2: exposure value, kept inside what the camera supports
+        long exposureMs = Math.max(
+                exposure.getMinExposure(TimeUnit.MILLISECONDS),
+                Math.min(exposure.getMaxExposure(TimeUnit.MILLISECONDS),
+                        TurretConstants.CAMERA_EXPOSURE_MS));
+        if (!exposure.setExposure(exposureMs, TimeUnit.MILLISECONDS)) {
+            return false;
+        }
+
+        // Step 3: gain
+        String gainStatus = "default gain";
         GainControl gain = visionPortal.getCameraControl(GainControl.class);
         if (gain != null) {
-            gain.setGain((int) Range.clip(
-                    TurretConstants.CAMERA_GAIN, gain.getMinGain(), gain.getMaxGain()));
+            int value = (int) Range.clip(
+                    TurretConstants.CAMERA_GAIN, gain.getMinGain(), gain.getMaxGain());
+            gainStatus = gain.setGain(value) ? "gain " + value : "gain NOT set";
         }
 
+        exposureStatus = "manual " + exposureMs + " ms, " + gainStatus;
         cameraConfigured = true;
         return true;
+    }
+
+    /** For telemetry: whether manual exposure was applied. */
+    public String getExposureStatus() {
+        return exposureStatus;
     }
 
     /**

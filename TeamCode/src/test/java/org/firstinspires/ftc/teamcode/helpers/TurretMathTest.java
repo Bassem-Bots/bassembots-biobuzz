@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode.helpers;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -44,5 +46,29 @@ public class TurretMathTest {
         assertEquals(0.004, TurretMath.holdPower(0.2, 0, 0), 1e-9);   // inside tolerance: no kS
         assertEquals(-0.57, TurretMath.holdPower(0, 0, -300), 1e-9);  // (kD + kV) * -300
         assertEquals(0.8, TurretMath.holdPower(100, 0, 0), 1e-9);     // clipped
+    }
+
+    @Test
+    public void wrap180KeepsAnglesWithinHalfTurn() {
+        assertEquals(0, TurretMath.wrap180(-360), 1e-9);
+        assertEquals(-170, TurretMath.wrap180(190), 1e-9);
+        assertEquals(170, TurretMath.wrap180(-190), 1e-9);
+        assertEquals(170, TurretMath.wrap180(170), 1e-9);
+    }
+
+    // After the turret swings a full turn round, the same direction is measured
+    // 360 degrees away. That must not move the aim.
+    @Test
+    public void blendAimIgnoresFullTurns() {
+        assertEquals(170, TurretMath.blendAim(170, -190, 0.5), 1e-9);
+        assertEquals(175, TurretMath.blendAim(170, -180, 0.5), 1e-9);
+        assertEquals(15, TurretMath.blendAim(10, 20, 0.5), 1e-9);
+    }
+
+    @Test
+    public void sameDirectionTellsWrappedFromClamped() {
+        assertTrue(TurretMath.sameDirection(-135, 225));
+        assertTrue(TurretMath.sameDirection(100, 100));
+        assertFalse(TurretMath.sameDirection(180, 200));
     }
 }

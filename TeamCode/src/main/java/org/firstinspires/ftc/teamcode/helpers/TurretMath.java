@@ -80,8 +80,28 @@ public final class TurretMath {
                 Math.min(TurretConstants.MAX_TRACK_POWER, power));
     }
 
+    /** Wraps an angle difference into -180..180 degrees. */
+    public static double wrap180(double deg) {
+        return deg - 360.0 * Math.round(deg / 360.0);
+    }
+
+    /**
+     * Moves the aim part of the way toward a new measurement. The difference is
+     * taken the short way round, so a measurement that is the same direction a
+     * full turn away (the turret went round the long way) does not move the aim.
+     *
+     * @param alpha 0..1, how much of the new measurement to take
+     */
+    public static double blendAim(double aimDeg, double measuredDeg, double alpha) {
+        return aimDeg + alpha * wrap180(measuredDeg - aimDeg);
+    }
+
+    /** True if two angles point the same way (equal, or whole turns apart). */
+    public static boolean sameDirection(double aDeg, double bDeg) {
+        return Math.abs(wrap180(aDeg - bDeg)) < 1e-6;
+    }
+
     private static double circularDistance(double aDeg, double bDeg) {
-        double d = Math.abs(aDeg - bDeg) % 360.0;
-        return d > 180.0 ? 360.0 - d : d;
+        return Math.abs(wrap180(aDeg - bDeg));
     }
 }

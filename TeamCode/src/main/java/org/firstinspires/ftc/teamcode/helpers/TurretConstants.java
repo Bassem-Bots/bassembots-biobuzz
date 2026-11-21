@@ -15,7 +15,13 @@ public class TurretConstants {
     public static final double MAX_LIMIT_DEG = 180;
     public static final double MIN_LIMIT_DEG = -135;
 
-    // Flip to -1 if positive power turns the turret the wrong way
+    // Tracking stops this far inside the soft limits, leaving room for overshoot
+    public static final double LIMIT_MARGIN_DEG = 5;
+
+    // Only sets which way the MANUAL stick / bumpers turn the turret.
+    // Do NOT flip this to fix tracking. Tracking and the soft limits need positive
+    // motor power to increase the encoder angle; if it does not, fix the motor
+    // direction or wiring (see the Turret Tuner opmode).
     public static final double POWER_SIGN = -1.0;
 
     // ---------------- TRACKING TUNING ----------------

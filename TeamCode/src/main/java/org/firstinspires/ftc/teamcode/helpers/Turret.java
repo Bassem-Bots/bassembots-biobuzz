@@ -36,12 +36,18 @@ public class Turret {
      */
     public void holdAngle(double targetDeg, double targetVelDegPerSec) {
         double degrees = getDegrees();
+        // Aim for a little inside the soft limits so overshoot does not land past them
         double target = TurretMath.wrapIntoLimits(
                 targetDeg, degrees,
-                TurretConstants.MIN_LIMIT_DEG, TurretConstants.MAX_LIMIT_DEG);
+                TurretConstants.MIN_LIMIT_DEG + TurretConstants.LIMIT_MARGIN_DEG,
+                TurretConstants.MAX_LIMIT_DEG - TurretConstants.LIMIT_MARGIN_DEG);
+
+        // If the real target is out of reach the turret is parked at a limit, which
+        // is not moving: feedforward here would push it through or off the limit.
+        double targetVel = TurretMath.sameDirection(target, targetDeg) ? targetVelDegPerSec : 0;
 
         applyCommanded(TurretMath.holdPower(
-                target - degrees, getVelocityDegPerSec(), targetVelDegPerSec));
+                target - degrees, getVelocityDegPerSec(), targetVel));
     }
 
     public void stop() {
