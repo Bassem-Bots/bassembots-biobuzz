@@ -6,10 +6,14 @@ public class TurretConstants {
 
     // 435 RPM Yellow Jacket = 383.6 ticks/rev (312 RPM = 537.7 | 223 RPM = 751.8)
     public static final double GOBILDA_MOTOR_TICKS = 383.6;
-    // Driven gear / driving gear (48/20)
-    public static final double EXTERNAL_GEAR_RATIO = 2.4;
-    public static final double TICKS_PER_DEGREE =
-            (GOBILDA_MOTOR_TICKS * EXTERNAL_GEAR_RATIO) / 360.0;
+    // Turret ring gear and the pinion on the motor that drives it.
+    // Confirmed against CAD and by the team, 2026-11-21.
+    public static final int TURRET_GEAR_TEETH = 50;
+    public static final int PINION_TEETH = 20;
+    // Encoder ticks for one full turn of the turret
+    public static final double TICKS_PER_TURRET_REV =
+            GOBILDA_MOTOR_TICKS * TURRET_GEAR_TEETH / PINION_TEETH;
+    public static final double TICKS_PER_DEGREE = TICKS_PER_TURRET_REV / 360.0;
 
     // Soft limits in degrees from the initialized center
     public static final double MAX_LIMIT_DEG = 180;
@@ -30,9 +34,9 @@ public class TurretConstants {
     // Damping. Acts on turret speed measured by the motor encoder.
     public static double kD = 0.001;
     // Feedforward: power per (degree/second) of turret speed needed to cancel robot
-    // rotation. Starting value is 1 / free speed (435 RPM / 2.4 = 1087 deg/s).
+    // rotation. Starting value is 1 / free speed (435 RPM / 2.5 = 174 RPM = 1044 deg/s).
     // If the turret lags when the robot spins raise it; if it leads, lower it.
-    public static double kV = 0.0009;
+    public static double kV = 0.00096;
     // Minimum power to overcome static friction, added in the direction of the error.
     public static double kS = 0.07;
 

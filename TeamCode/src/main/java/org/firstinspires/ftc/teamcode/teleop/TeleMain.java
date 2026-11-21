@@ -70,6 +70,8 @@ public class TeleMain extends LinearOpMode {
 
                 telemetry.addData("Target", "%.1f", targetDeg);
                 telemetry.addData("Turret Angle", "%.2f", turret.getDegrees());
+                telemetry.addData("Encoder ticks", "%d (target %.0f)",
+                        turret.getTicks(), targetDeg * TurretConstants.TICKS_PER_DEGREE);
                 telemetry.addData("Error", "%.2f", targetDeg - turret.getDegrees());
                 telemetry.addData("Motor Power", "%.3f", turret.getPower());
                 telemetry.addData("kP (Y/A)", "%.4f", TurretConstants.kP);
