@@ -176,8 +176,7 @@ public class TurretTracker {
             telemetry.addData("Frame age ms", "%.0f%s",
                     frameAgeMs, usedLatencyFallback ? " (fallback)" : "");
         }
-        telemetry.addData("Vision FPS", "%.1f", vision.getFps());
-        telemetry.addData("Exposure", vision.getExposureStatus());
+        vision.addTelemetry(telemetry);
         telemetry.addData("Heading", "%.1f", headingDeg);
         telemetry.addData("Heading rate", "%.0f", headingVelDegPerSec);
     }

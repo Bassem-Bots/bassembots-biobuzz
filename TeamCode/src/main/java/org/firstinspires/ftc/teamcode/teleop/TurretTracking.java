@@ -11,7 +11,8 @@ import org.firstinspires.ftc.teamcode.helpers.Turret;
 import org.firstinspires.ftc.teamcode.helpers.TurretTracker;
 
 /**
- * Turret tracking test opmode (RED clusters, no driving). Tune the position loop
+ * Turret tracking test opmode (no driving). Follows the alliance set in
+ * DriverConfig.TEST_ALLIANCE. Tune the position loop
  * in "Turret Tuner" first, then use this to check tracking and tune kV.
  *
  * Gamepad 1:
@@ -39,12 +40,12 @@ public class TurretTracking extends LinearOpMode {
                 robot.intakeMotor,
                 robot.transferMotor
         );
-        TurretTracker tracker = new TurretTracker(hardwareMap, turret, "RED");
+        TurretTracker tracker = new TurretTracker(hardwareMap, turret, DriverConfig.TEST_ALLIANCE);
 
         long lastLoopNanos = System.nanoTime();
 
-        telemetry.addLine("BIOBUZZ Red Turret Initialized");
-        telemetry.addLine("Tracking RED AprilTag Clusters");
+        telemetry.addLine("BIOBUZZ Turret Tracking test");
+        telemetry.addLine("Tracking " + DriverConfig.TEST_ALLIANCE + " AprilTag clusters");
         telemetry.addLine("Tune: dpad up/down = kV, Y/A = kP, hold LB = fine steps");
         telemetry.addLine("B = forget target");
         telemetry.addLine("Left trigger = intake, Right trigger = shoot (spin up, then feed),");

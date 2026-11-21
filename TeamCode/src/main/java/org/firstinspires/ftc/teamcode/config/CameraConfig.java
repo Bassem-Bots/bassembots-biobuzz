@@ -5,6 +5,15 @@ package org.firstinspires.ftc.teamcode.config;
  */
 public class CameraConfig {
 
+    // ---------------- WHICH TAGS TO AIM AT ----------------
+
+    // Each alliance has two groups of goal tags: SCORING and AUDIENCE.
+    //   "SCORING"  = aim only at the alliance's SCORING tags (Tele Blue -> BLUE SCORING)
+    //   "AUDIENCE" = aim only at the alliance's AUDIENCE tags
+    //   ""         = aim at either, whichever shows more tags
+    // Tag IDs: RED SCORING 30-33, RED AUDIENCE 34-37, BLUE AUDIENCE 38-41, BLUE SCORING 42-45.
+    public static String TARGET_CLUSTER = "SCORING";
+
     // ---------------- HOW THE CAMERA IS MOUNTED ----------------
 
     // How far the camera is tilted UP from level, in degrees.
@@ -37,14 +46,16 @@ public class CameraConfig {
     public static final double CAMERA_CY = 376.979;
 
     // Short manual exposure so the tag is not smeared while the robot moves.
-    // Raise one step at a time (max about 5) if the image is too dark to detect.
+    // Too low and the picture is too dark to find tags at all. Use the
+    // "Camera Check" opmode to find the lowest value that still sees the tags.
     public static long CAMERA_EXPOSURE_MS = 2;
     // Clipped to what the camera supports. High gain makes up for the short exposure.
     public static int CAMERA_GAIN = 255;
     // Higher = faster detection but shorter range. At 1280x800 the detector has
     // four times the pixels of 640x480: if "Vision FPS" on the Driver Station is
     // low, raise this before lowering the resolution.
-    public static float APRILTAG_DECIMATION = 3f;
+    // Use the "Camera Check" opmode to find the best value.
+    public static float APRILTAG_DECIMATION = 2f;
 
     // Used only when a camera frame's timestamp is unusable: assumed delay between
     // a frame being captured and its detection reaching the loop.

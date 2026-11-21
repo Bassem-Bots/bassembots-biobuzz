@@ -10,6 +10,10 @@ public class DriverConfig {
     // false = the turret starts in MANUAL (bumpers); press Y to start tracking
     public static boolean TURRET_STARTS_IN_TRACKING = true;
 
+    // Which alliance's tags the "Turret Tracking" TEST opmode follows: "BLUE" or "RED".
+    // (Tele Red and Tele Blue always follow their own alliance, whatever this says.)
+    public static String TEST_ALLIANCE = "BLUE";
+
     // How far a trigger must be pulled (0..1) before it counts as pressed
     public static double TRIGGER_THRESHOLD = 0.1;
 }
