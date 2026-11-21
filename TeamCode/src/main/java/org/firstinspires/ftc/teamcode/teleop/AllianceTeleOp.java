@@ -7,8 +7,10 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.helpers.DriveTrain;
+import org.firstinspires.ftc.teamcode.helpers.Flywheel;
 import org.firstinspires.ftc.teamcode.helpers.IntakeShooter;
 import org.firstinspires.ftc.teamcode.helpers.RobotHardware;
+import org.firstinspires.ftc.teamcode.helpers.ShooterLogic;
 import org.firstinspires.ftc.teamcode.helpers.Turret;
 import org.firstinspires.ftc.teamcode.helpers.TurretTracker;
 
@@ -20,9 +22,11 @@ import org.firstinspires.ftc.teamcode.helpers.TurretTracker;
  *   Left stick          drive / strafe
  *   Right stick X       turn
  *   Left trigger        intake
- *   Right trigger       shoot (spin up, then feed)
+ *   Right trigger       shoot: feeds balls only while the flywheel is at speed
+ *                       (also switches the flywheel on if it is off)
+ *   B                   flywheel on / off. It stays spinning between shots.
  *   X                   reverse intake / transfer
- *   Dpad up / down      shooter power +/- 5%
+ *   Dpad up / down      flywheel speed +/- 100 rpm
  *   Y                   toggle turret TRACKING / MANUAL
  *   Bumpers (manual)    turret left / right (gamepad 2 left stick X also works)
  *
@@ -43,13 +47,16 @@ public abstract class AllianceTeleOp extends LinearOpMode {
     private RobotHardware robot;
     private DriveTrain driveTrain;
     private Turret turret;
+    private Flywheel flywheel;
     private IntakeShooter intakeShooter;
+    // Driver's dpad adjustment to the flywheel speed, in rpm
+    private double rpmTrim = 0;
     private TurretTracker tracker;
 
     private TurretMode turretMode = DriverConfig.TURRET_STARTS_IN_TRACKING
             ? TurretMode.TRACKING
             : TurretMode.MANUAL;
-    private boolean lastY, lastUp, lastDown;
+    private boolean lastY, lastUp, lastDown, lastB;
     private boolean lastUp2, lastDown2, lastLeft2, lastRight2, lastLb2, lastRb2;
 
     protected AllianceTeleOp(String alliance) {
@@ -70,8 +77,9 @@ public abstract class AllianceTeleOp extends LinearOpMode {
                 robot.rightBackDrive
         );
         turret = new Turret(robot.shooterTurnMotor);
+        flywheel = new Flywheel(robot.shooterMotor);
         intakeShooter = new IntakeShooter(
-                robot.shooterMotor,
+                flywheel,
                 robot.intakeMotor,
                 robot.transferMotor
         );
@@ -136,17 +144,19 @@ public abstract class AllianceTeleOp extends LinearOpMode {
                 tracker.reset();
             }
         }
+        if (gamepad1.b && !lastB) {
+            flywheel.setOn(!flywheel.isOn());
+        }
         if (gamepad1.dpad_up && !lastUp) {
-            intakeShooter.setShooterPower(
-                    intakeShooter.getShooterPower() + ShooterConfig.SHOOTER_POWER_STEP);
+            rpmTrim += ShooterConfig.RPM_STEP;
         }
         if (gamepad1.dpad_down && !lastDown) {
-            intakeShooter.setShooterPower(Math.max(
-                    ShooterConfig.MIN_SHOOTER_POWER,
-                    intakeShooter.getShooterPower() - ShooterConfig.SHOOTER_POWER_STEP));
+            rpmTrim -= ShooterConfig.RPM_STEP;
         }
+        flywheel.setTargetRpm(ShooterConfig.DEFAULT_SHOOT_RPM + rpmTrim);
 
         lastY = gamepad1.y;
+        lastB = gamepad1.b;
         lastUp = gamepad1.dpad_up;
         lastDown = gamepad1.dpad_down;
 
@@ -185,18 +195,7 @@ public abstract class AllianceTeleOp extends LinearOpMode {
 
     // The intake servos run alongside the intake motor, same as in autonomous.
     private void updateIntakeServos() {
-        double power;
-        switch (intakeShooter.getState()) {
-            case INTAKING:
-            case FEEDING:
-                power = ShooterConfig.INTAKE_POWER;
-                break;
-            case REVERSING:
-                power = -ShooterConfig.INTAKE_POWER;
-                break;
-            default:
-                power = 0;
-        }
+        double power = ShooterLogic.intakePower(intakeShooter.getState());
         robot.left_intake.setPower(power);
         robot.right_intake.setPower(power);
     }
@@ -204,9 +203,9 @@ public abstract class AllianceTeleOp extends LinearOpMode {
     private void addTelemetry() {
         telemetry.addData("Alliance", alliance);
         telemetry.addData("Turret Mode (Y)", turretMode);
-        telemetry.addData("Shooter Power (dpad up/down)", "%.0f%%",
-                intakeShooter.getShooterPower() * 100);
-        telemetry.addData("Intake/Shooter", intakeShooter.getState());
+        flywheel.addTelemetry(telemetry);
+        telemetry.addData("Speed trim (dpad up/down)", "%+.0f rpm", rpmTrim);
+        telemetry.addData("Intake / feeder", intakeShooter.getState());
         tracker.addTelemetry(telemetry);
 
         telemetry.addData("Turret Angle", "%.2f", turret.getDegrees());
