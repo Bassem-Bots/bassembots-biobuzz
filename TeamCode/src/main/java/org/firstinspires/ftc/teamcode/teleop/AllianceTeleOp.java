@@ -78,7 +78,7 @@ public abstract class AllianceTeleOp extends LinearOpMode {
                 robot.rightBackDrive
         );
         turret = new Turret(robot.shooterTurnMotor);
-        flywheel = new Flywheel(robot.shooterMotor);
+        flywheel = new Flywheel(robot.shooterMotor, hardwareMap.voltageSensor.iterator().next());
         intakeShooter = new IntakeShooter(
                 flywheel,
                 robot.intakeMotor,

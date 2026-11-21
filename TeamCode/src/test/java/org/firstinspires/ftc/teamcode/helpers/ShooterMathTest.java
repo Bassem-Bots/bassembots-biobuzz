@@ -75,4 +75,22 @@ public class ShooterMathTest {
         assertEquals(3500, ShooterMath.targetRpm(true, 60, 0), 1e-9);
         assertEquals(3400, ShooterMath.targetRpm(true, 60, -100), 1e-9); // driver trim
     }
+
+    // Fallback when the flywheel speed cannot be measured: plain power, raised as
+    // the battery sags so the wheel turns about as fast on a low battery.
+    @Test
+    public void openLoopPowerScalesWithSpeedAndBatteryVoltage() {
+        ShooterConfig.NOMINAL_BATTERY_VOLTS = 12.0;
+        assertEquals(0.5, ShooterMath.openLoopPower(3000, 12.0), 1e-9);
+        assertEquals(0.6, ShooterMath.openLoopPower(3000, 10.0), 1e-9);
+        assertEquals(0.0, ShooterMath.openLoopPower(0, 12.0), 1e-9);
+    }
+
+    @Test
+    public void openLoopPowerNeverExceedsFullAndSurvivesABadVoltageReading() {
+        ShooterConfig.NOMINAL_BATTERY_VOLTS = 12.0;
+        assertEquals(1.0, ShooterMath.openLoopPower(6000, 9.0), 1e-9);
+        assertEquals(0.5, ShooterMath.openLoopPower(3000, 0.0), 1e-9);
+        assertEquals(0.5, ShooterMath.openLoopPower(3000, Double.NaN), 1e-9);
+    }
 }

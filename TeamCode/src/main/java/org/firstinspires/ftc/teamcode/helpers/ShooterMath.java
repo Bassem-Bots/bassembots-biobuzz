@@ -73,6 +73,18 @@ public final class ShooterMath {
         return Math.min(targetRpm, commandRpm + ShooterConfig.SPINUP_RPM_PER_SEC * dtSec);
     }
 
+    /**
+     * Motor power to use when the speed cannot be measured. Proportional to the
+     * speed asked for, and raised when the battery is low so the wheel turns about
+     * as fast as it would on a full one.
+     */
+    public static double openLoopPower(double commandRpm, double batteryVolts) {
+        double volts = batteryVolts > 1.0 ? batteryVolts : ShooterConfig.NOMINAL_BATTERY_VOLTS;
+        double power = commandRpm / ShooterConfig.SHOOTER_FREE_RPM
+                * ShooterConfig.NOMINAL_BATTERY_VOLTS / volts;
+        return Math.max(0, Math.min(1, power));
+    }
+
     /** True when the flywheel is asked to spin and its measured speed is on target. */
     public static boolean withinTolerance(double targetRpm, double measuredRpm) {
         return targetRpm > 0

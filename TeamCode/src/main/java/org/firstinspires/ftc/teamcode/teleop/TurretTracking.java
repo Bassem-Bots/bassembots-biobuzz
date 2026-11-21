@@ -43,7 +43,8 @@ public class TurretTracking extends LinearOpMode {
         robot.enableManualBulkCaching();
 
         Turret turret = new Turret(robot.shooterTurnMotor);
-        Flywheel flywheel = new Flywheel(robot.shooterMotor);
+        Flywheel flywheel = new Flywheel(
+                robot.shooterMotor, hardwareMap.voltageSensor.iterator().next());
         IntakeShooter intakeShooter = new IntakeShooter(
                 flywheel,
                 robot.intakeMotor,

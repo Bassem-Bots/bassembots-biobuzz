@@ -12,7 +12,7 @@ public class CameraConfig {
     //   "AUDIENCE" = aim only at the alliance's AUDIENCE tags
     //   ""         = aim at either, whichever shows more tags
     // Tag IDs: RED SCORING 30-33, RED AUDIENCE 34-37, BLUE AUDIENCE 38-41, BLUE SCORING 42-45.
-    public static String TARGET_CLUSTER = "SCORING";
+    public static String TARGET_CLUSTER = "";
 
     // ---------------- HOW THE CAMERA IS MOUNTED ----------------
 

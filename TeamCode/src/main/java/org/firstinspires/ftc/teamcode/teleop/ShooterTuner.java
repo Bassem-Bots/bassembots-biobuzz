@@ -22,10 +22,14 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
  *   Hold LT            intake only
  *   Y / A              kP +/- 0.2
  *   RB / LB            kF +/- 0.2
+ *   X                  try speed control again (after fixing the encoder cable)
  *
  * How to tune (values reset on restart, so copy the final numbers into ShooterConfig):
  *   1. Press B. The measured rpm should climb to the target and READY should show.
  *      "NO SPEED READING" means the encoder cable is out, in the wrong port or backwards.
+ *      The wheel keeps turning on plain power so you can still shoot, but nothing here
+ *      can be tuned until the cable is fixed. Fix it, then press X.
+ *      "Measured speed" shows the raw reading: 0 = no signal, negative = backwards.
  *   2. Measured rpm sits below the target: raise kF. Sits above: lower kF.
  *   3. Feed a ball. Slow to get back to READY: raise kP. Speed hunts up and down: lower kP.
  *   4. Watch "Lowest battery". If it still drops below 10 V at start, lower
@@ -36,7 +40,7 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 @TeleOp(name = "Shooter Tuner", group = "Linear Opmode")
 public class ShooterTuner extends LinearOpMode {
 
-    private boolean lastB, lastUp, lastDown, lastY, lastA, lastRb, lastLb;
+    private boolean lastB, lastUp, lastDown, lastY, lastA, lastRb, lastLb, lastX;
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -44,9 +48,9 @@ public class ShooterTuner extends LinearOpMode {
         robot.init();
         robot.enableManualBulkCaching();
 
-        Flywheel flywheel = new Flywheel(robot.shooterMotor);
-        TurretVision vision = new TurretVision(hardwareMap, DriverConfig.TEST_ALLIANCE);
         VoltageSensor battery = hardwareMap.voltageSensor.iterator().next();
+        Flywheel flywheel = new Flywheel(robot.shooterMotor, battery);
+        TurretVision vision = new TurretVision(hardwareMap, DriverConfig.TEST_ALLIANCE);
 
         double targetRpm = ShooterConfig.DEFAULT_SHOOT_RPM;
         double lowestVolts = Double.MAX_VALUE;
@@ -94,6 +98,10 @@ public class ShooterTuner extends LinearOpMode {
                     ShooterConfig.SHOOTER_KF = Math.max(0, ShooterConfig.SHOOTER_KF - 0.2);
                     gainsChanged = true;
                 }
+                if (gamepad1.x && !lastX) {
+                    flywheel.retrySpeedControl();
+                }
+                lastX = gamepad1.x;
                 if (gainsChanged) {
                     flywheel.applyPidf();
                 }
@@ -135,6 +143,8 @@ public class ShooterTuner extends LinearOpMode {
                 }
 
                 flywheel.addTelemetry(telemetry);
+                telemetry.addData("Measured speed", "%.0f rpm (0 = no signal,"
+                        + " negative = encoder backwards)", flywheel.getRpm());
                 telemetry.addData("Feeder", feeding ? "FEEDING"
                         : gamepad1.right_trigger > DriverConfig.TRIGGER_THRESHOLD
                         ? "WAITING FOR SPEED" : "off");

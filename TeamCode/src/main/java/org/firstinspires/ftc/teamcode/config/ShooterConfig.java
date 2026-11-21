@@ -39,8 +39,17 @@ public class ShooterConfig {
     public static double READY_HOLD_SEC = 0.10;
 
     // If the flywheel is told to spin but no speed is measured for this long
-    // (seconds), it is switched off: the encoder cable is out or backwards.
+    // (seconds), the encoder cable is out, in the wrong port or backwards. The
+    // flywheel then carries on WITHOUT speed control (see below) so you can still shoot.
     public static double NO_READING_SEC = 1.0;
+
+    // ---- Running without speed control (only used if no speed can be measured) ----
+    // Power is set from the target speed and raised as the battery sags, treating
+    // this voltage as "normal". Shots are less consistent than with the encoder.
+    public static double NOMINAL_BATTERY_VOLTS = 12.0;
+    // With no speed to measure, the feeder opens this long (seconds) after the
+    // flywheel reaches full command. It cannot tell when a ball has slowed the wheel.
+    public static double OPEN_LOOP_READY_SEC = 0.8;
 
     // Speed control gains. Tune in the "Shooter Tuner" opmode.
     //   kF: the main term. Measured speed sits BELOW target -> raise it.
