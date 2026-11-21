@@ -18,7 +18,7 @@ public class RobotHardware {
     public DcMotor leftBackDrive;
     public DcMotor rightBackDrive;
 
-    public DcMotor shooterMotor;
+    public DcMotorEx shooterMotor;
     public DcMotorEx shooterTurnMotor;
     public DcMotor transferMotor;
     public DcMotor intakeMotor;
@@ -35,7 +35,7 @@ public class RobotHardware {
         leftBackDrive = hwMap.get(DcMotor.class, HardwareConfig.LEFT_BACK);
         rightBackDrive = hwMap.get(DcMotor.class, HardwareConfig.RIGHT_BACK);
 
-        shooterMotor = hwMap.get(DcMotor.class, HardwareConfig.SHOOTER_MOTOR);
+        shooterMotor = hwMap.get(DcMotorEx.class, HardwareConfig.SHOOTER_MOTOR);
         shooterTurnMotor = hwMap.get(DcMotorEx.class, HardwareConfig.TURRET_MOTOR);
         intakeMotor = hwMap.get(DcMotor.class, HardwareConfig.INTAKE_MOTOR);
         transferMotor = hwMap.get(DcMotor.class, HardwareConfig.TRANSFER_MOTOR);
