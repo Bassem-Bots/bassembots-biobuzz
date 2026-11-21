@@ -54,4 +54,12 @@ public class TurretConstants {
     public static final double CAMERA_FY = 545.584;
     public static final double CAMERA_CX = 350.588;
     public static final double CAMERA_CY = 223.150;
+
+    // Short manual exposure so the tag is not smeared while the robot moves.
+    // Raise one step at a time (max about 5) if the image is too dark to detect.
+    public static long CAMERA_EXPOSURE_MS = 2;
+    // Clipped to what the camera supports. High gain makes up for the short exposure.
+    public static int CAMERA_GAIN = 255;
+    // Higher = faster detection but shorter range
+    public static float APRILTAG_DECIMATION = 3f;
 }

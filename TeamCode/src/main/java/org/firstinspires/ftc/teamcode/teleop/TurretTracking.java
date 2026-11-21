@@ -7,17 +7,9 @@ import org.firstinspires.ftc.teamcode.helpers.IntakeShooter;
 import org.firstinspires.ftc.teamcode.helpers.RobotHardware;
 import org.firstinspires.ftc.teamcode.helpers.Turret;
 import org.firstinspires.ftc.teamcode.helpers.TurretConstants;
+import org.firstinspires.ftc.teamcode.helpers.TurretVision;
 
-import org.firstinspires.ftc.vision.VisionPortal;
-import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
-import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
-
-import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
-
-import android.util.Size;
-
-import java.util.List;
 
 @TeleOp(name = "Turret Tracking", group = "Linear Opmode")
 public class TurretTracking extends LinearOpMode {
@@ -30,8 +22,14 @@ public class TurretTracking extends LinearOpMode {
 
     // ---------------- APRILTAG VISION ----------------
 
-    private AprilTagProcessor aprilTag;
-    private VisionPortal visionPortal;
+    // Forget the target if no frame has shown it for this long
+    private static final long LOST_TIMEOUT_NANOS = 250_000_000L;
+
+    private TurretVision vision;
+    private AprilTagClusterDetection target;
+    private long lastSeenNanos;
+    private long lastLoopNanos = System.nanoTime();
+    private double frameAgeMs;
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -46,26 +44,7 @@ public class TurretTracking extends LinearOpMode {
                 robot.transferMotor
         );
 
-        // goBILDA Global Shutter USB Camera (3122-0004-0001)
-        aprilTag = new AprilTagProcessor.Builder()
-                .setLensIntrinsics(
-                        TurretConstants.CAMERA_FX,
-                        TurretConstants.CAMERA_FY,
-                        TurretConstants.CAMERA_CX,
-                        TurretConstants.CAMERA_CY
-                )
-                .build();
-
-        visionPortal = new VisionPortal.Builder()
-                .setCamera(
-                        hardwareMap.get(WebcamName.class, TurretConstants.CAMERA_NAME)
-                )
-                .setCameraResolution(
-                        new Size(TurretConstants.CAMERA_WIDTH, TurretConstants.CAMERA_HEIGHT)
-                )
-                .setStreamFormat(VisionPortal.StreamFormat.MJPEG)
-                .addProcessor(aprilTag)
-                .build();
+        vision = new TurretVision(hardwareMap, "RED");
 
         telemetry.addLine("BIOBUZZ Red Turret Initialized");
         telemetry.addLine("Tracking RED AprilTag Clusters");
@@ -81,17 +60,27 @@ public class TurretTracking extends LinearOpMode {
         try {
             while (opModeIsActive()) {
 
-                List<AprilTagDetection> detections =
-                        aprilTag.getDetections();
+                long loopStart = System.nanoTime();
+                double loopHz = 1e9 / Math.max(1, loopStart - lastLoopNanos);
+                lastLoopNanos = loopStart;
 
-                AprilTagClusterDetection target =
-                        findRedTarget(detections);
+                vision.configureCameraIfReady();
+
+                // Null unless a new camera frame arrived with a RED cluster in it
+                AprilTagClusterDetection fresh = vision.pollFresh();
+                if (fresh != null) {
+                    target = fresh;
+                    lastSeenNanos = loopStart;
+                    frameAgeMs = (loopStart - fresh.frameAcquisitionNanoTime) / 1e6;
+                } else if (loopStart - lastSeenNanos > LOST_TIMEOUT_NANOS) {
+                    target = null;
+                }
 
                 updateTuning();
 
-                if (target != null) {
-                    turret.track(target.ftcPose.bearing);
-                } else {
+                if (fresh != null) {
+                    turret.track(fresh.ftcPose.bearing);
+                } else if (target == null) {
                     turret.stop();
                 }
 
@@ -140,6 +129,11 @@ public class TurretTracking extends LinearOpMode {
                     );
                 }
 
+                telemetry.addData("Vision FPS", "%.1f", vision.getFps());
+                telemetry.addData("Loop Hz", "%.0f", loopHz);
+                telemetry.addData("Frame age ms", "%.0f", frameAgeMs);
+                telemetry.addData("Since seen ms", "%.0f", (loopStart - lastSeenNanos) / 1e6);
+
                 telemetry.addData(
                         "Turret Angle",
                         "%.2f",
@@ -167,7 +161,7 @@ public class TurretTracking extends LinearOpMode {
         } finally {
             turret.stop();
             intakeShooter.stop();
-            visionPortal.close();
+            vision.close();
         }
     }
 
@@ -211,53 +205,5 @@ public class TurretTracking extends LinearOpMode {
         lastRight = gamepad1.dpad_right;
         lastLb = gamepad1.left_bumper;
         lastRb = gamepad1.right_bumper;
-    }
-
-    // ---------------- RED CLUSTER DETECTION ----------------
-
-    private AprilTagClusterDetection findRedTarget(
-            List<AprilTagDetection> detections) {
-
-        AprilTagClusterDetection bestTarget = null;
-
-        double bestScore = Double.NEGATIVE_INFINITY;
-
-        for (AprilTagDetection detection : detections) {
-
-            if (!(detection instanceof AprilTagClusterDetection)) {
-                continue;
-            }
-
-            AprilTagClusterDetection cluster =
-                    (AprilTagClusterDetection) detection;
-
-            if (cluster.metadata == null ||
-                    cluster.ftcPose == null) {
-                continue;
-            }
-
-            String name = cluster.metadata.name;
-
-            // Only track RED alliance clusters
-            if (name == null ||
-                    !name.toUpperCase().startsWith("RED")) {
-                continue;
-            }
-
-            // Ignore upside-down (unscorable) CELLS
-            if (Math.abs(cluster.ftcPose.roll) >= 90) {
-                continue;
-            }
-
-            // Prefer a cluster with more visible tags
-            double score = cluster.percentClusterFound;
-
-            if (score > bestScore) {
-                bestScore = score;
-                bestTarget = cluster;
-            }
-        }
-
-        return bestTarget;
     }
 }
