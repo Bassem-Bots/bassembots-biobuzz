@@ -44,6 +44,7 @@ public class TurretTracker {
     private String lastCluster = "";
     private double lastBearing = 0;
     private double lastRange = 0;
+    private boolean hasRange = false;
 
     /**
      * @param alliancePrefix "RED" or "BLUE"
@@ -103,6 +104,7 @@ public class TurretTracker {
                 lastCluster = detection.metadata.name;
                 lastBearing = bearing;
                 lastRange = detection.ftcPose.range;
+                hasRange = true;
             }
         }
 
@@ -124,6 +126,19 @@ public class TurretTracker {
         hasAim = false;
         // Samples from before the gap are stale and must not be matched to new frames
         history.clear();
+    }
+
+    /**
+     * True once a goal tag has been measured. Stays true after the tag is lost or
+     * the aim is reset, so the shooter keeps the last distance it knew.
+     */
+    public boolean hasRange() {
+        return hasRange;
+    }
+
+    /** Distance to the goal tags in inches, from the newest picture that showed them. */
+    public double getRangeIn() {
+        return lastRange;
     }
 
     public boolean hasAim() {

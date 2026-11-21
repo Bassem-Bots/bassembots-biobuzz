@@ -9,6 +9,7 @@ import org.firstinspires.ftc.teamcode.config.ShooterConfig;
 import org.firstinspires.ftc.teamcode.helpers.Flywheel;
 import org.firstinspires.ftc.teamcode.helpers.IntakeShooter;
 import org.firstinspires.ftc.teamcode.helpers.RobotHardware;
+import org.firstinspires.ftc.teamcode.helpers.ShooterMath;
 import org.firstinspires.ftc.teamcode.helpers.Turret;
 import org.firstinspires.ftc.teamcode.helpers.TurretTracker;
 
@@ -84,7 +85,8 @@ public class TurretTracking extends LinearOpMode {
                 lastB = gamepad1.b;
                 lastRight = gamepad1.dpad_right;
                 lastLeft = gamepad1.dpad_left;
-                flywheel.setTargetRpm(ShooterConfig.DEFAULT_SHOOT_RPM + rpmTrim);
+                flywheel.setTargetRpm(ShooterMath.targetRpm(
+                        tracker.hasRange(), tracker.getRangeIn(), rpmTrim));
 
                 tracker.update();
 
@@ -96,6 +98,11 @@ public class TurretTracking extends LinearOpMode {
 
                 flywheel.addTelemetry(telemetry);
                 telemetry.addData("Speed trim (dpad left/right)", "%+.0f rpm", rpmTrim);
+                telemetry.addData("Speed from",
+                        ShooterConfig.USE_RANGE_FOR_SPEED && tracker.hasRange()
+                                ? "distance table" : "default");
+                telemetry.addData("Range to goal", tracker.hasRange()
+                        ? String.format("%.0f in", tracker.getRangeIn()) : "no tag seen yet");
                 telemetry.addData("Intake / feeder", intakeShooter.getState());
                 tracker.addTelemetry(telemetry);
                 telemetry.addData("Turret Angle", "%.2f", turret.getDegrees());

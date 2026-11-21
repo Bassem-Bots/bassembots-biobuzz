@@ -60,4 +60,19 @@ public class ShooterMathTest {
         assertFalse(ShooterMath.noSpeedReading(4000, 3000, 5));
         assertFalse(ShooterMath.noSpeedReading(0, 0, 5));
     }
+
+    @Test
+    public void targetUsesTheDefaultUntilRangeModeIsOnAndATagWasSeen() {
+        ShooterConfig.DEFAULT_SHOOT_RPM = 4000;
+        ShooterConfig.RANGE_TABLE_IN = new double[]{40, 80, 120};
+        ShooterConfig.RANGE_TABLE_RPM = new double[]{3200, 3800, 4400};
+
+        ShooterConfig.USE_RANGE_FOR_SPEED = false;
+        assertEquals(4100, ShooterMath.targetRpm(true, 60, 100), 1e-9);
+
+        ShooterConfig.USE_RANGE_FOR_SPEED = true;
+        assertEquals(4000, ShooterMath.targetRpm(false, 60, 0), 1e-9);   // no tag seen yet
+        assertEquals(3500, ShooterMath.targetRpm(true, 60, 0), 1e-9);
+        assertEquals(3400, ShooterMath.targetRpm(true, 60, -100), 1e-9); // driver trim
+    }
 }

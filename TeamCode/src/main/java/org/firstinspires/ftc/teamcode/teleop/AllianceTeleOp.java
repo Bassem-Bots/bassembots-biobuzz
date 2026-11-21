@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.helpers.DriveTrain;
 import org.firstinspires.ftc.teamcode.helpers.Flywheel;
 import org.firstinspires.ftc.teamcode.helpers.IntakeShooter;
 import org.firstinspires.ftc.teamcode.helpers.RobotHardware;
+import org.firstinspires.ftc.teamcode.helpers.ShooterMath;
 import org.firstinspires.ftc.teamcode.helpers.ShooterLogic;
 import org.firstinspires.ftc.teamcode.helpers.Turret;
 import org.firstinspires.ftc.teamcode.helpers.TurretTracker;
@@ -153,7 +154,8 @@ public abstract class AllianceTeleOp extends LinearOpMode {
         if (gamepad1.dpad_down && !lastDown) {
             rpmTrim -= ShooterConfig.RPM_STEP;
         }
-        flywheel.setTargetRpm(ShooterConfig.DEFAULT_SHOOT_RPM + rpmTrim);
+        flywheel.setTargetRpm(ShooterMath.targetRpm(
+                tracker.hasRange(), tracker.getRangeIn(), rpmTrim));
 
         lastY = gamepad1.y;
         lastB = gamepad1.b;
@@ -205,6 +207,10 @@ public abstract class AllianceTeleOp extends LinearOpMode {
         telemetry.addData("Turret Mode (Y)", turretMode);
         flywheel.addTelemetry(telemetry);
         telemetry.addData("Speed trim (dpad up/down)", "%+.0f rpm", rpmTrim);
+        telemetry.addData("Speed from", ShooterConfig.USE_RANGE_FOR_SPEED && tracker.hasRange()
+                ? "distance table" : "default");
+        telemetry.addData("Range to goal", tracker.hasRange()
+                ? String.format("%.0f in", tracker.getRangeIn()) : "no tag seen yet");
         telemetry.addData("Intake / feeder", intakeShooter.getState());
         tracker.addTelemetry(telemetry);
 

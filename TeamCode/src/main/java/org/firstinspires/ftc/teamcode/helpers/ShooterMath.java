@@ -49,6 +49,20 @@ public final class ShooterMath {
     }
 
     /**
+     * The flywheel speed to aim for right now.
+     *
+     * @param hasRange true once the camera has measured a distance to the goal tags
+     * @param rangeIn  that distance in inches (the last one measured)
+     * @param trimRpm  the driver's dpad adjustment
+     */
+    public static double targetRpm(boolean hasRange, double rangeIn, double trimRpm) {
+        double base = ShooterConfig.USE_RANGE_FOR_SPEED && hasRange
+                ? rpmForRange(rangeIn, ShooterConfig.RANGE_TABLE_IN, ShooterConfig.RANGE_TABLE_RPM)
+                : ShooterConfig.DEFAULT_SHOOT_RPM;
+        return base + trimRpm;
+    }
+
+    /**
      * Moves the commanded speed toward the target. Going up is limited to
      * SPINUP_RPM_PER_SEC so the battery is not hit all at once; going down is immediate.
      */
