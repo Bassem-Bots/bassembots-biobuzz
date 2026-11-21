@@ -1,24 +1,17 @@
 package org.firstinspires.ftc.teamcode.helpers;
 
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.util.ElapsedTime;
-import com.qualcomm.robotcore.util.Range;
 
 public class Turret {
 
     private final DcMotorEx motor;
     private final int startingPosition;
-    private final ElapsedTime timer = new ElapsedTime();
 
-    private double lastError = 0;
-    private boolean hasLastError = false;
-    private double dTerm = 0;
     private double power = 0;
 
     public Turret(DcMotorEx motor) {
         this.motor = motor;
         this.startingPosition = motor.getCurrentPosition();
-        timer.reset();
     }
 
     /**
@@ -27,60 +20,39 @@ public class Turret {
      * @param input - joystick value from -1 to 1
      */
     public void manual(double input) {
-        applyPower(input * TurretConstants.MANUAL_POWER_SCALE);
-        resetPd();
+        applyCommanded(input * TurretConstants.MANUAL_POWER_SCALE * TurretConstants.POWER_SIGN);
     }
 
     /**
-     * PD tracking toward a target.
+     * Drives the turret to an angle and holds it there, using the motor encoder.
+     * Call every loop.
      *
-     * @param bearingDeg - target bearing relative to the turret in degrees (0 = centered)
+     * @param targetDeg          turret angle to hold, in degrees from the initialized
+     *                           center. Angles outside the soft limits are moved a full
+     *                           turn if that fits, otherwise held at the nearer limit.
+     * @param targetVelDegPerSec how fast the target angle is moving (0 for a fixed
+     *                           target). Lets the turret keep up with a spinning robot
+     *                           without waiting for an error to build up.
      */
-    public void track(double bearingDeg) {
-        double error = TurretConstants.TRACK_SIGN
-                * (bearingDeg + TurretConstants.BEARING_OFFSET_DEG);
+    public void holdAngle(double targetDeg, double targetVelDegPerSec) {
+        double degrees = getDegrees();
+        double target = TurretMath.wrapIntoLimits(
+                targetDeg, degrees,
+                TurretConstants.MIN_LIMIT_DEG, TurretConstants.MAX_LIMIT_DEG);
 
-        // The camera only updates ~30 times a second but this runs much faster, so
-        // only recompute the derivative when a new bearing arrives.
-        if (error != lastError || !hasLastError) {
-            double deltaTime = timer.seconds();
-            timer.reset();
-            if (hasLastError && deltaTime > 0.001) {
-                dTerm = ((error - lastError) / deltaTime) * TurretConstants.kD;
-            }
-            lastError = error;
-            hasLastError = true;
-        }
-
-        if (Math.abs(error) < TurretConstants.ANGLE_TOLERANCE_DEG) {
-            applyPower(0);
-            return;
-        }
-
-        double output = error * TurretConstants.kP + dTerm
-                + Math.signum(error) * TurretConstants.kS;
-
-        applyPower(Range.clip(
-                output,
-                -TurretConstants.MAX_TRACK_POWER,
-                TurretConstants.MAX_TRACK_POWER));
+        applyCommanded(TurretMath.holdPower(
+                target - degrees, getVelocityDegPerSec(), targetVelDegPerSec));
     }
 
-    /** Call when the target is lost. Stops the motor and clears the PD state. */
     public void stop() {
-        applyPower(0);
-        resetPd();
+        applyCommanded(0);
     }
 
-    private void resetPd() {
-        lastError = 0;
-        hasLastError = false;
-        dTerm = 0;
-        timer.reset();
-    }
-
-    private void applyPower(double requested) {
-        double commanded = requested * TurretConstants.POWER_SIGN;
+    /**
+     * @param commanded motor power. Positive must increase turret degrees: the soft
+     *                  limits and holdAngle both rely on it.
+     */
+    private void applyCommanded(double commanded) {
         double degrees = getDegrees();
 
         if (degrees >= TurretConstants.MAX_LIMIT_DEG && commanded > 0) {
@@ -95,6 +67,10 @@ public class Turret {
 
     public double getDegrees() {
         return (motor.getCurrentPosition() - startingPosition) / TurretConstants.TICKS_PER_DEGREE;
+    }
+
+    public double getVelocityDegPerSec() {
+        return motor.getVelocity() / TurretConstants.TICKS_PER_DEGREE;
     }
 
     public int getTicks() {

@@ -37,7 +37,6 @@ import java.util.List;
  *   Dpad up / down      kP +/-
  *   Dpad left / right   kD -/+
  *   Bumpers             kS +/-
- *   B                   flip tracking direction
  *   Hold A              fine steps
  */
 public abstract class AllianceTeleOp extends LinearOpMode {
@@ -58,7 +57,7 @@ public abstract class AllianceTeleOp extends LinearOpMode {
 
     private TurretMode turretMode = TurretMode.TRACKING;
     private boolean lastY, lastUp, lastDown;
-    private boolean lastUp2, lastDown2, lastLeft2, lastRight2, lastLb2, lastRb2, lastB2;
+    private boolean lastUp2, lastDown2, lastLeft2, lastRight2, lastLb2, lastRb2;
 
     protected AllianceTeleOp(String alliance) {
         this.alliance = alliance;
@@ -128,7 +127,7 @@ public abstract class AllianceTeleOp extends LinearOpMode {
                             -1, 1);
                     turret.manual(input);
                 } else if (target != null) {
-                    turret.track(target.ftcPose.bearing);
+                    turret.holdAngle(turret.getDegrees() + target.ftcPose.bearing, 0);
                 } else {
                     turret.stop();
                 }
@@ -196,9 +195,6 @@ public abstract class AllianceTeleOp extends LinearOpMode {
         if (gamepad2.left_bumper && !lastLb2) {
             TurretConstants.kS = Math.max(0, TurretConstants.kS - 0.01 * scale);
         }
-        if (gamepad2.b && !lastB2) {
-            TurretConstants.TRACK_SIGN = -TurretConstants.TRACK_SIGN;
-        }
 
         lastUp2 = gamepad2.dpad_up;
         lastDown2 = gamepad2.dpad_down;
@@ -206,7 +202,6 @@ public abstract class AllianceTeleOp extends LinearOpMode {
         lastRight2 = gamepad2.dpad_right;
         lastLb2 = gamepad2.left_bumper;
         lastRb2 = gamepad2.right_bumper;
-        lastB2 = gamepad2.b;
     }
 
     // The intake servos run alongside the intake motor, same as in autonomous.
@@ -245,7 +240,6 @@ public abstract class AllianceTeleOp extends LinearOpMode {
         telemetry.addData("Turret Power", "%.4f", turret.getPower());
         telemetry.addData("kP / kD / kS", "%.4f / %.5f / %.3f",
                 TurretConstants.kP, TurretConstants.kD, TurretConstants.kS);
-        telemetry.addData("Track Sign (gp2 B flips)", "%.0f", TurretConstants.TRACK_SIGN);
         telemetry.update();
     }
 

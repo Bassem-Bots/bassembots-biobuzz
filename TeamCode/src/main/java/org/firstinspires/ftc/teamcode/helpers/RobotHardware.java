@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.helpers;
 
+import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -7,8 +8,11 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
+import java.util.List;
+
 public class RobotHardware {
     private final HardwareMap hwMap;
+    private List<LynxModule> hubs;
     public DcMotor leftFrontDrive;
     public DcMotor rightFrontDrive;
     public DcMotor leftBackDrive;
@@ -53,5 +57,27 @@ public class RobotHardware {
         shooterTurnMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         shooterMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+    }
+
+    /**
+     * Reads every encoder on a hub in one transaction per loop instead of one per
+     * call, which makes the control loop much faster. After calling this you MUST
+     * call clearBulkCache() once at the top of every loop or encoder values freeze.
+     * Not enabled in init() because the autonomous opmodes never clear the cache.
+     */
+    public void enableManualBulkCaching() {
+        hubs = hwMap.getAll(LynxModule.class);
+        for (LynxModule hub : hubs) {
+            hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
+        }
+    }
+
+    public void clearBulkCache() {
+        if (hubs == null) {
+            return;
+        }
+        for (LynxModule hub : hubs) {
+            hub.clearBulkCache();
+        }
     }
 }

@@ -30,6 +30,7 @@ public class TurretTracking extends LinearOpMode {
     private long lastSeenNanos;
     private long lastLoopNanos = System.nanoTime();
     private double frameAgeMs;
+    private double holdTargetDeg;
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -49,8 +50,7 @@ public class TurretTracking extends LinearOpMode {
         telemetry.addLine("BIOBUZZ Red Turret Initialized");
         telemetry.addLine("Tracking RED AprilTag Clusters");
         telemetry.addLine("Tune: dpad up/down = kP, dpad left/right = kD,");
-        telemetry.addLine("      bumpers = kS, hold A = fine steps,");
-        telemetry.addLine("      B = flip tracking direction");
+        telemetry.addLine("      bumpers = kS, hold A = fine steps");
         telemetry.addLine("Left trigger = intake, Right trigger = shoot (spin up, then feed),");
         telemetry.addLine("X = reverse intake/transfer");
         telemetry.update();
@@ -79,8 +79,11 @@ public class TurretTracking extends LinearOpMode {
                 updateTuning();
 
                 if (fresh != null) {
-                    turret.track(fresh.ftcPose.bearing);
-                } else if (target == null) {
+                    holdTargetDeg = turret.getDegrees() + fresh.ftcPose.bearing;
+                }
+                if (target != null) {
+                    turret.holdAngle(holdTargetDeg, 0);
+                } else {
                     turret.stop();
                 }
 
@@ -149,11 +152,10 @@ public class TurretTracking extends LinearOpMode {
                 telemetry.addData("kP", "%.4f", TurretConstants.kP);
                 telemetry.addData("kD", "%.5f", TurretConstants.kD);
                 telemetry.addData("kS", "%.3f", TurretConstants.kS);
-                telemetry.addData("Track Sign (B flips)", "%.0f", TurretConstants.TRACK_SIGN);
 
                 double deg = turret.getDegrees();
                 if (deg >= TurretConstants.MAX_LIMIT_DEG || deg <= TurretConstants.MIN_LIMIT_DEG) {
-                    telemetry.addLine("AT SOFT LIMIT - if it ran away from the target, press B to flip direction");
+                    telemetry.addLine("AT SOFT LIMIT");
                 }
 
                 telemetry.update();
@@ -169,7 +171,7 @@ public class TurretTracking extends LinearOpMode {
     // Edge-detected so each press changes a gain once. Values reset to
     // TurretConstants defaults on restart, so copy final numbers back into that file.
 
-    private boolean lastUp, lastDown, lastLeft, lastRight, lastLb, lastRb, lastB;
+    private boolean lastUp, lastDown, lastLeft, lastRight, lastLb, lastRb;
 
     private void updateTuning() {
 
@@ -194,11 +196,6 @@ public class TurretTracking extends LinearOpMode {
             TurretConstants.kS = Math.max(0, TurretConstants.kS - 0.01 * scale);
         }
 
-        if (gamepad1.b && !lastB) {
-            TurretConstants.TRACK_SIGN = -TurretConstants.TRACK_SIGN;
-        }
-
-        lastB = gamepad1.b;
         lastUp = gamepad1.dpad_up;
         lastDown = gamepad1.dpad_down;
         lastLeft = gamepad1.dpad_left;

@@ -28,12 +28,7 @@ public class TurretConstants {
     // If the turret lags when the robot spins raise it; if it leads, lower it.
     public static double kV = 0.0009;
     // Minimum power to overcome static friction, added in the direction of the error.
-    // Must be non-zero or small errors produce too little power to move the gearbox.
     public static double kS = 0.07;
-
-    // +1 or -1. If the turret runs away from the target (drives to a limit), flip this
-    // (press B in the Turret Tracking opmode to flip it live).
-    public static double TRACK_SIGN = -1.0;
 
     // Inside this many degrees of the target the kS push is dropped (plain P only),
     // so the turret settles instead of buzzing
