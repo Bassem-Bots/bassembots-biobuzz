@@ -71,6 +71,21 @@ public final class ShooterMath {
         return base + trimRpm;
     }
 
+    /**
+     * Soft start: the next speed to ask the motors for, on the way up to the target.
+     * It rises by at most maxRiseRpm per call and never passes the target. Going
+     * down is not limited. maxRiseRpm of 0 or less switches the ramp off.
+     *
+     * @param commandedRpm the speed asked for on the previous loop
+     * @param maxRiseRpm   the most it may rise this loop (rpm per second x loop time)
+     */
+    public static double rampRpm(double commandedRpm, double targetRpm, double maxRiseRpm) {
+        if (maxRiseRpm <= 0 || targetRpm <= commandedRpm) {
+            return targetRpm;
+        }
+        return Math.min(targetRpm, commandedRpm + maxRiseRpm);
+    }
+
     /** Moves the preset index by delta, stopping at the first and last preset. */
     public static int stepPreset(int index, int delta) {
         int count = Math.min(ShooterConfig.PRESET_ANGLES_DEG.length, ShooterConfig.PRESET_RPMS.length);

@@ -17,6 +17,10 @@ import org.firstinspires.ftc.teamcode.config.ShooterConfig;
  * motor's.
  *
  * Switch it on once and leave it spinning between shots.
+ *
+ * Soft start: switching it on does not ask for the full speed at once. The speed
+ * asked for climbs to the target at ShooterConfig.SPINUP_RPM_PER_SEC, so the belt
+ * is not hit with full power from a standstill.
  */
 public class Flywheel {
 
@@ -27,6 +31,9 @@ public class Flywheel {
     private double targetRpm = ShooterConfig.DEFAULT_SHOOT_RPM;
     private double measuredRpm = 0;
     private double measuredRpm2 = 0;
+    // The speed the motors are being asked for right now (climbs to targetRpm)
+    private double commandedRpm = 0;
+    private long lastUpdateNanos = 0;
     private double lastP = Double.NaN, lastI = Double.NaN, lastD = Double.NaN, lastF = Double.NaN;
 
     public Flywheel(DcMotorEx motor, DcMotorEx motor2) {
@@ -55,12 +62,29 @@ public class Flywheel {
         return targetRpm;
     }
 
+    /** The speed the motors are being asked for right now: below the target while spinning up. */
+    public double getCommandedRpm() {
+        return on ? commandedRpm : 0;
+    }
+
     /** Call every loop. */
     public void update() {
         applyPidf();
         measuredRpm = ShooterMath.ticksPerSecToRpm(motor.getVelocity());
         measuredRpm2 = ShooterMath.ticksPerSecToRpm(motor2.getVelocity());
-        double ticksPerSec = on ? ShooterMath.rpmToTicksPerSec(targetRpm) : 0;
+
+        long now = System.nanoTime();
+        // A stalled loop must not turn into one big jump, so count at most 0.1 s
+        double dtSec = lastUpdateNanos == 0 ? 0 : Math.min((now - lastUpdateNanos) / 1e9, 0.1);
+        lastUpdateNanos = now;
+        if (on) {
+            commandedRpm = ShooterMath.rampRpm(
+                    commandedRpm, targetRpm, ShooterConfig.SPINUP_RPM_PER_SEC * dtSec);
+        } else {
+            // Follow the coasting wheel, so switching back on resumes from its real speed
+            commandedRpm = Math.max(0, measuredRpm);
+        }
+        double ticksPerSec = on ? ShooterMath.rpmToTicksPerSec(commandedRpm) : 0;
         motor.setVelocity(ticksPerSec);
         motor2.setVelocity(ticksPerSec);
     }
@@ -105,12 +129,16 @@ public class Flywheel {
 
     public void stop() {
         on = false;
+        commandedRpm = 0;
         motor.setVelocity(0);
         motor2.setVelocity(0);
     }
 
     public void addTelemetry(Telemetry telemetry) {
-        String status = !on ? "OFF" : isReady() ? "READY" : "NOT AT SPEED";
+        String status = !on ? "OFF"
+                : isReady() ? "READY"
+                : commandedRpm < targetRpm ? "SPINNING UP"
+                : "NOT AT SPEED";
         telemetry.addData("Flywheel", "%s  %.0f of %.0f motor rpm (wheel %.0f rpm)",
                 status, measuredRpm, targetRpm, measuredRpm * ShooterConfig.FLYWHEEL_GEAR_UP);
         telemetry.addData("Flywheel motor 2", "%.0f motor rpm", measuredRpm2);

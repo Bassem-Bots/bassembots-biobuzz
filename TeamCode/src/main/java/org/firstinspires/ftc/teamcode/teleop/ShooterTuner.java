@@ -97,8 +97,9 @@ public class ShooterTuner extends LinearOpMode {
                 flywheel.setTargetRpm(ShooterConfig.DEFAULT_SHOOT_RPM);
                 shooter.update(gamepad1.right_trigger > 0.5, gamepad1.right_bumper, gamepad1.left_bumper);
 
-                double target = flywheel.isOn()
-                        ? ShooterMath.rpmToTicksPerSec(flywheel.getTargetRpm()) : 0;
+                // The speed the hub is asked for. It climbs to the target after switching
+                // on (ShooterConfig.SPINUP_RPM_PER_SEC), so the graph shows that ramp.
+                double target = ShooterMath.rpmToTicksPerSec(flywheel.getCommandedRpm());
                 double velocity = ShooterMath.rpmToTicksPerSec(flywheel.getRpm());
                 double velocity2 = ShooterMath.rpmToTicksPerSec(flywheel.getRpm2());
                 PIDFCoefficients applied = flywheel.getHubPidf();

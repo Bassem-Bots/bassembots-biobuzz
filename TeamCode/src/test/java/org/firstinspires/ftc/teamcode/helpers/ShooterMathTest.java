@@ -63,6 +63,37 @@ public class ShooterMathTest {
     }
 
     @Test
+    public void rampRisesByAtMostTheStepAndStopsAtTheTarget() {
+        assertEquals(50, ShooterMath.rampRpm(0, 2500, 50), 1e-9);
+        assertEquals(2450, ShooterMath.rampRpm(2400, 2500, 50), 1e-9);
+        assertEquals(2500, ShooterMath.rampRpm(2480, 2500, 50), 1e-9);
+        assertEquals(2500, ShooterMath.rampRpm(2500, 2500, 50), 1e-9);
+    }
+
+    @Test
+    public void rampDoesNotSlowDownALowerTarget() {
+        assertEquals(2000, ShooterMath.rampRpm(2500, 2000, 50), 1e-9);
+    }
+
+    @Test
+    public void rampIsOffWhenTheStepIsZeroOrLess() {
+        assertEquals(2500, ShooterMath.rampRpm(0, 2500, 0), 1e-9);
+        assertEquals(2500, ShooterMath.rampRpm(0, 2500, -1), 1e-9);
+    }
+
+    @Test
+    public void rampReachesTheTargetInTheExpectedTime() {
+        // 2500 rpm/sec at 50 loops a second = 50 rpm a loop: 2500 rpm takes 1 second
+        double commanded = 0;
+        int loops = 0;
+        while (commanded < 2500) {
+            commanded = ShooterMath.rampRpm(commanded, 2500, 2500 * 0.02);
+            loops++;
+        }
+        assertEquals(50, loops);
+    }
+
+    @Test
     public void presetIsTheBaseSpeedWhenTheTableIsOff() {
         ShooterConfig.USE_RANGE_FOR_SPEED = false;
         assertEquals(2650, ShooterMath.targetRpm(true, 60, 100, 2550), 1e-9);
