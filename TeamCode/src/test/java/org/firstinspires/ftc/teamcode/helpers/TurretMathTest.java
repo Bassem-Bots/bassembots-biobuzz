@@ -2,8 +2,6 @@ package org.firstinspires.ftc.teamcode.helpers;
 
 import org.firstinspires.ftc.teamcode.config.TurretConfig;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -12,12 +10,6 @@ public class TurretMathTest {
 
     @Before
     public void gains() {
-        TurretConfig.kP = 0.02;
-        TurretConfig.kD = 0.001;
-        TurretConfig.kV = 0.0009;
-        TurretConfig.kS = 0.07;
-        TurretConfig.ANGLE_TOLERANCE_DEG = 0.5;
-        TurretConfig.MAX_TRACK_POWER = 0.8;
         TurretConfig.HEADING_SIGN = 1;
         TurretConfig.BEARING_SIGN = 1;
         TurretConfig.BEARING_OFFSET_DEG = 0;
@@ -42,14 +34,6 @@ public class TurretMathTest {
     }
 
     @Test
-    public void holdPowerTerms() {
-        assertEquals(0.27, TurretMath.holdPower(10, 0, 0), 1e-9);     // kP*10 + kS
-        assertEquals(0.004, TurretMath.holdPower(0.2, 0, 0), 1e-9);   // inside tolerance: no kS
-        assertEquals(-0.57, TurretMath.holdPower(0, 0, -300), 1e-9);  // (kD + kV) * -300
-        assertEquals(0.8, TurretMath.holdPower(100, 0, 0), 1e-9);     // clipped
-    }
-
-    @Test
     public void wrap180KeepsAnglesWithinHalfTurn() {
         assertEquals(0, TurretMath.wrap180(-360), 1e-9);
         assertEquals(-170, TurretMath.wrap180(190), 1e-9);
@@ -64,13 +48,6 @@ public class TurretMathTest {
         assertEquals(170, TurretMath.blendAim(170, -190, 0.5), 1e-9);
         assertEquals(175, TurretMath.blendAim(170, -180, 0.5), 1e-9);
         assertEquals(15, TurretMath.blendAim(10, 20, 0.5), 1e-9);
-    }
-
-    @Test
-    public void sameDirectionTellsWrappedFromClamped() {
-        assertTrue(TurretMath.sameDirection(-135, 225));
-        assertTrue(TurretMath.sameDirection(100, 100));
-        assertFalse(TurretMath.sameDirection(180, 200));
     }
 
     // ftcPose axes: x = right, y = out of the lens, z = up, all relative to the camera.

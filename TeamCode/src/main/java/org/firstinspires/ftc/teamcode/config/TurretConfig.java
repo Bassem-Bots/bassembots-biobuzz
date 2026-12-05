@@ -1,14 +1,24 @@
 package org.firstinspires.ftc.teamcode.config;
 
+import com.acmerobotics.dashboard.config.Config;
+
 /**
  * TURRET SETTINGS. Everything about the turret mechanism and how it tracks.
  *
  * Values marked "final" describe the robot as built; change them only if the robot
- * changes. The others are tuning values: the Turret Tuner and Turret Tracking
- * opmodes change them live from the gamepad, but those changes are lost on
- * restart, so copy the numbers you settle on back into this file.
+ * changes. The others are tuning values: change them live in FTC Dashboard
+ * (192.168.43.1:8080/dash, Configuration tab, TurretConfig). Those changes are
+ * lost on restart, so copy the numbers you settle on back into this file.
  */
+@Config
 public class TurretConfig {
+
+    // Master switch. The turret no longer turns on the robot, so it is OFF: the turret
+    // motor is not looked up in the robot configuration, nothing drives it, and
+    // tracking and manual turning do nothing. All the turret code
+    // is kept. To bring it back, set this to true and add the turret motor to the
+    // robot configuration again (HardwareConfig.TURRET_MOTOR).
+    public static final boolean ENABLED = false;
 
     // ---------------- MECHANICAL ----------------
 
@@ -27,33 +37,24 @@ public class TurretConfig {
     public static final double MAX_LIMIT_DEG = 180;
     public static final double MIN_LIMIT_DEG = -135;
 
-    // Tracking stops this far inside the soft limits, leaving room for overshoot
+    // Tracking aims this far inside the soft limits, leaving room for overshoot
     public static final double LIMIT_MARGIN_DEG = 5;
 
     // Only sets which way the MANUAL stick / bumpers turn the turret.
     // Do NOT flip this to fix tracking. Tracking and the soft limits need positive
     // motor power to increase the encoder angle; if it does not, fix the motor
-    // direction or wiring (see the Turret Tuner opmode).
+    // direction or wiring.
     public static final double POWER_SIGN = -1.0;
 
-    // ---------------- TRACKING TUNING ----------------
-    // Tune kP, kD, kS in the "Turret Tuner" opmode, then kV in "Turret Tracking".
+    // ---------------- TRACKING ----------------
 
-
-    // Main gain: motor power per degree of error. Too low = slow, too high = overshoot.
-    public static double kP = 0.02;
-    // Damping. Acts on turret speed measured by the motor encoder.
-    public static double kD = 0.001;
-    // Feedforward: power per (degree/second) of turret speed needed to cancel robot
-    // rotation. Starting value is 1 / free speed (435 RPM / 2.5 = 174 RPM = 1044 deg/s).
-    // If the turret lags when the robot spins raise it; if it leads, lower it.
-    public static double kV = 0.00096;
-    // Minimum power to overcome static friction, added in the direction of the error.
-    public static double kS = 0.07;
-
-    // Inside this many degrees of the target the kS push is dropped (plain P only),
+    // Fixed motor power used to turn toward the target while tracking (0..1)
+    public static double TRACK_POWER = 0.3;
+    // Inside this many degrees of the target the motor is switched off,
     // so the turret settles instead of buzzing
-    public static double ANGLE_TOLERANCE_DEG = 0.5;
+    public static double TOLERANCE_DEG = 0.5;
+    // Most motor power the turret may use (0..1)
+    public static double MAX_POWER = 0.8;
     // Aim offset in degrees, added to the target bearing (shoot left/right of tag center)
     public static double BEARING_OFFSET_DEG = 0.0;
 
@@ -69,8 +70,6 @@ public class TurretConfig {
     // Lower = smoother but slower to follow the robot driving sideways past the tag.
     public static double AIM_FILTER_ALPHA = 0.5;
 
-    // Most motor power tracking may use (0..1)
-    public static double MAX_TRACK_POWER = 0.8;
     // Turret power at full stick / bumper in MANUAL mode (0..1)
     public static double MANUAL_POWER_SCALE = 0.4;
 }

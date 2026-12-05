@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -18,7 +19,7 @@ import org.firstinspires.ftc.teamcode.config.ShooterConfig;
  * Use it to find out whether a flywheel problem is in the mechanism or in the code:
  *   - It runs rough, clicks, surges or will not turn HERE  -> mechanical or the motor
  *     (belt skipping or too tight, something rubbing, a damaged motor).
- *   - It runs smoothly here but badly in Shooter Tuner     -> the speed-control code.
+ *   - It runs smoothly here but badly in the main TeleOp  -> the flywheel code.
  *
  * Gamepad 1:
  *   Dpad up / down   power +/- 5%  (starts at 0, up to 100%)
@@ -26,6 +27,7 @@ import org.firstinspires.ftc.teamcode.config.ShooterConfig;
  *
  * You are the protection here: watch "Current" and press B if it stays high.
  */
+@Disabled
 @TeleOp(name = "Flywheel Raw Test", group = "Linear Opmode")
 public class FlywheelRawTest extends LinearOpMode {
 
@@ -35,11 +37,14 @@ public class FlywheelRawTest extends LinearOpMode {
 
     @Override
     public void runOpMode() throws InterruptedException {
-        DcMotorEx motor = hardwareMap.get(DcMotorEx.class, HardwareConfig.SHOOTER_MOTOR);
+        DcMotor motor = hardwareMap.get(DcMotorEx.class, HardwareConfig.SHOOTER_MOTOR);
+        DcMotor motor2 = hardwareMap.get(DcMotorEx.class, HardwareConfig.SHOOTER_MOTOR_2);
+        DcMotor intake = hardwareMap.get(DcMotorEx.class, HardwareConfig.INTAKE_MOTOR);
+        DcMotorEx transfer = hardwareMap.get(DcMotorEx.class, HardwareConfig.TRANSFER_MOTOR);
         motor.setDirection(HardwareConfig.SHOOTER_DIRECTION);
-        motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        motor2.setDirection(HardwareConfig.SHOOTER_2_DIRECTION);
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        motor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         VoltageSensor battery = hardwareMap.voltageSensor.iterator().next();
 
         double power = 0;
@@ -64,19 +69,22 @@ public class FlywheelRawTest extends LinearOpMode {
                 lastUp = gamepad1.dpad_up;
                 lastDown = gamepad1.dpad_down;
 
-                motor.setPower(power);
-
-                double ticksPerSec = motor.getVelocity();
-                double rpm = ticksPerSec * 60.0 / ShooterConfig.SHOOTER_TICKS_PER_REV;
-                double amps = motor.getCurrent(CurrentUnit.AMPS);
-                peakAmps = power == 0 ? 0 : Math.max(peakAmps, amps);
+                motor.setPower(1);
+                motor2.setPower(2);
+                intake.setPower(2);
+                transfer.setPower(2);
+//
+//                double ticksPerSec = motor.getVelocity();
+//                double rpm = ticksPerSec * 60.0 / ShooterConfig.SHOOTER_TICKS_PER_REV;
+//                double amps = motor.getCurrent(CurrentUnit.AMPS);
+//                peakAmps = power == 0 ? 0 : Math.max(peakAmps, amps);
 
                 telemetry.addData("Power (dpad)", "%.0f%%", power * 100);
-                telemetry.addData("Measured speed", "%.0f rpm", rpm);
-                telemetry.addData("Speed if nothing held it back", "%.0f rpm",
-                        power * ShooterConfig.SHOOTER_FREE_RPM);
-                telemetry.addData("Encoder count", motor.getCurrentPosition());
-                telemetry.addData("Current", "%.1f A (highest %.1f A)", amps, peakAmps);
+//                telemetry.addData("Measured speed", "%.0f rpm", rpm);
+//                telemetry.addData("Speed if nothing held it back", "%.0f rpm",
+//                        power * ShooterConfig.SHOOTER_FREE_RPM);
+//                telemetry.addData("Encoder count", motor.getCurrentPosition());
+//                telemetry.addData("Current", "%.1f A (highest %.1f A)", amps, peakAmps);
                 telemetry.addData("Battery", "%.1f V", battery.getVoltage());
                 telemetry.update();
 

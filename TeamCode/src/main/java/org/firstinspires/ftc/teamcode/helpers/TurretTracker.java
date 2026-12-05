@@ -109,10 +109,12 @@ public class TurretTracker {
         }
 
         if (hasAim) {
-            // When the robot turns one way the turret must turn the other way at the same rate
-            turret.holdAngle(
+            // Aim a little inside the soft limits so overshoot does not land past them
+            turret.holdAngle(TurretMath.wrapIntoLimits(
                     TurretMath.turretTargetDeg(fieldAimDeg, headingDeg),
-                    -TurretConfig.HEADING_SIGN * headingVelDegPerSec);
+                    turret.getDegrees(),
+                    TurretConfig.MIN_LIMIT_DEG + TurretConfig.LIMIT_MARGIN_DEG,
+                    TurretConfig.MAX_LIMIT_DEG - TurretConfig.LIMIT_MARGIN_DEG));
         } else {
             turret.stop();
         }

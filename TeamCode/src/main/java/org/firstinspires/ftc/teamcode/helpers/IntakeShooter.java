@@ -33,10 +33,8 @@ public class IntakeShooter {
     public void update(boolean intakeHeld, boolean feedHeld, boolean reverseHeld) {
         // Asking to shoot switches the flywheel on. It is never switched off here:
         // it stays spinning for the next shot until the driver turns it off.
-        // (It will not restart a flywheel that was stopped to protect the motor;
-        // that needs the driver's B button.)
         if (feedHeld) {
-            flywheel.requestOn();
+            flywheel.setOn(true);
         }
         flywheel.update();
 

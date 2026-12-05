@@ -24,9 +24,15 @@ public class HardwareConfig {
     public static final Direction RIGHT_BACK_DIRECTION = Direction.FORWARD;
 
     // ---------------- MECHANISM MOTORS ----------------
-    public static final String SHOOTER_MOTOR = "shooter_motor";
+    public static final String SHOOTER_MOTOR = "left_shooter";
     public static final Direction SHOOTER_DIRECTION = Direction.REVERSE;
-    // Turret motor. Its encoder cable must be plugged into the same port.
+    // Second flywheel motor, on the other side of the same wheel. It needs its own
+    // encoder cable. If it fights the first motor (or spins the wrong way), flip
+    // its direction.
+    public static final String SHOOTER_MOTOR_2 = "right_shooter";
+    public static final Direction SHOOTER_2_DIRECTION = Direction.REVERSE;
+    // Turret motor. Only used when TurretConfig.ENABLED is true. Its encoder cable
+    // must be plugged into the same port.
     public static final String TURRET_MOTOR = "shooter_turn_motor";
     public static final String INTAKE_MOTOR = "intake_motor";
     public static final String TRANSFER_MOTOR = "transfer_motor";

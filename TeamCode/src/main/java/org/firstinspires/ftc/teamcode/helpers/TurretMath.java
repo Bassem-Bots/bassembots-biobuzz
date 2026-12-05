@@ -77,29 +77,6 @@ public final class TurretMath {
                 : maxDeg;
     }
 
-    /**
-     * Motor power to hold the turret on a moving target angle.
-     *
-     * @param errorDeg             target angle minus current angle
-     * @param measuredVelDegPerSec turret speed from the motor encoder
-     * @param targetVelDegPerSec   how fast the target angle is moving
-     * @return power in the direction that increases turret degrees
-     */
-    public static double holdPower(
-            double errorDeg, double measuredVelDegPerSec, double targetVelDegPerSec) {
-
-        double power = TurretConfig.kP * errorDeg
-                + TurretConfig.kD * (targetVelDegPerSec - measuredVelDegPerSec)
-                + TurretConfig.kV * targetVelDegPerSec;
-
-        if (Math.abs(errorDeg) > TurretConfig.ANGLE_TOLERANCE_DEG) {
-            power += TurretConfig.kS * Math.signum(errorDeg);
-        }
-
-        return Math.max(-TurretConfig.MAX_TRACK_POWER,
-                Math.min(TurretConfig.MAX_TRACK_POWER, power));
-    }
-
     /** Wraps an angle difference into -180..180 degrees. */
     public static double wrap180(double deg) {
         return deg - 360.0 * Math.round(deg / 360.0);
@@ -114,11 +91,6 @@ public final class TurretMath {
      */
     public static double blendAim(double aimDeg, double measuredDeg, double alpha) {
         return aimDeg + alpha * wrap180(measuredDeg - aimDeg);
-    }
-
-    /** True if two angles point the same way (equal, or whole turns apart). */
-    public static boolean sameDirection(double aDeg, double bDeg) {
-        return Math.abs(wrap180(aDeg - bDeg)) < 1e-6;
     }
 
     private static double circularDistance(double aDeg, double bDeg) {

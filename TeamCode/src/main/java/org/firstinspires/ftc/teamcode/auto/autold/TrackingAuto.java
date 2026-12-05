@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.auto;
+package org.firstinspires.ftc.teamcode.auto.autold;
 
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
@@ -18,6 +18,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
 import org.firstinspires.ftc.teamcode.config.AutoConfig;
 import org.firstinspires.ftc.teamcode.config.ShooterConfig;
+import org.firstinspires.ftc.teamcode.config.TurretConfig;
 import org.firstinspires.ftc.teamcode.helpers.Flywheel;
 import org.firstinspires.ftc.teamcode.helpers.RobotHardware;
 import org.firstinspires.ftc.teamcode.helpers.ShooterMath;
@@ -121,11 +122,13 @@ public abstract class TrackingAuto extends LinearOpMode {
         follower.update();
 
         turret = new Turret(robot.shooterTurnMotor);
-        flywheel = new Flywheel(robot.shooterMotor, hardwareMap.voltageSensor.iterator().next());
+        flywheel = new Flywheel(robot.shooterMotor, robot.shooterMotor2);
         tracker = new TurretTracker(hardwareMap, turret, alliance);
 
         telemetry.addLine("Tracking Auto " + alliance + (shoot ? ", SHOOT" : ", no shoot"));
-        telemetry.addLine("Turret must be pointing straight ahead now");
+        if (TurretConfig.ENABLED) {
+            telemetry.addLine("Turret must be pointing straight ahead now");
+        }
         telemetry.update();
 
         waitForStart();
@@ -189,7 +192,9 @@ public abstract class TrackingAuto extends LinearOpMode {
             flywheel.addTelemetry(telemetry);
         }
         tracker.addTelemetry(telemetry);
-        telemetry.addData("Turret Angle", "%.2f", turret.getDegrees());
+        if (TurretConfig.ENABLED) {
+            telemetry.addData("Turret Angle", "%.2f", turret.getDegrees());
+        }
         telemetry.addData("x / y / heading", "%.1f / %.1f / %.1f",
                 follower.pose().x(), follower.pose().y(), follower.pose().heading());
         telemetry.update();

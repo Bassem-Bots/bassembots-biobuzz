@@ -1,65 +1,77 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 
-import org.firstinspires.ftc.teamcode.config.DriverConfig;
 import org.firstinspires.ftc.teamcode.config.ShooterConfig;
 import org.firstinspires.ftc.teamcode.helpers.Flywheel;
+import org.firstinspires.ftc.teamcode.helpers.IntakeShooter;
 import org.firstinspires.ftc.teamcode.helpers.RobotHardware;
-import org.firstinspires.ftc.teamcode.helpers.TurretVision;
-import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
+import org.firstinspires.ftc.teamcode.helpers.ShooterMath;
 
 /**
- * Shooter tuner. The turret and drive do NOT move. Use it to tune the flywheel
- * speed control and to find the speed that scores from each distance.
+ * Flywheel velocity PIDF tuning for both flywheel motors. Open
+ * http://192.168.43.1:8080/dash, then:
+ *   Configuration tab - edit ShooterConfig (kP, kI, kD, kF, DEFAULT_SHOOT_RPM) live
+ *   Graph             - plot "target" and "velocity" (and "velocity 2")
+ *
+ * Tune kF first (velocity ~ target with kP/kI/kD = 0), then kP, then kI/kD if needed.
+ * Values reset on restart, so copy the final numbers into ShooterConfig.
  *
  * Gamepad 1:
- *   B                  flywheel on / off
- *   Dpad up / down     target speed +/- 100 rpm
- *   Hold RT            feed (intake + transfer). Does not wait for the flywheel.
- *   Hold LT            intake only
- *   Y / A              kP +/- 1
- *   RB / LB            kF +/- 0.5
- *   X                  try speed control again (after fixing the encoder cable)
- *
- * How to tune (values reset on restart, so copy the final numbers into ShooterConfig):
- *   1. Press B. The measured rpm should climb to the target and READY should show.
- *      "NO SPEED READING" means the encoder cable is out, in the wrong port or backwards.
- *      The wheel keeps turning on plain power so you can still shoot, but nothing here
- *      can be tuned until the cable is fixed. Fix it, then press X.
- *      "Measured speed" shows the raw reading: 0 = no signal, negative = backwards.
- *   2. Measured rpm sits below the target: raise kF. Sits above: lower kF.
- *   3. Feed a ball. Slow to get back to READY: raise kP. Speed hunts up and down: lower kP.
- *   4. Watch "Lowest battery". If it still drops below 10 V at start, lower
- *      SPINUP_RPM_PER_SEC in ShooterConfig.
- *   For the distance table: aim the camera at the goal tags by hand, shoot, adjust the
- *   target until it scores, and write down "Range to tag" and the target rpm.
+ *   A / B            flywheel on / off
+ *   dpad left/right  select value (TARGET rpm, kP, kI, kD, kF)
+ *   dpad up/down     raise / lower the selected value
+ *   X                cycle step size (x0.1, x1, x10)
+ *   Right bumper     feed (intake + transfer). Switches the flywheel on.
+ *   Left bumper      reverse intake + transfer
+ *   Right trigger    intake only
+ * Edits are written into ShooterConfig, so Dashboard still shows them.
  */
-@TeleOp(name = "Shooter Tuner", group = "Linear Opmode")
+@TeleOp(name = "Shooter Tuner", group = "Tuning")
 public class ShooterTuner extends LinearOpMode {
 
-    private boolean lastB, lastUp, lastDown, lastY, lastA, lastRb, lastLb, lastX;
+    private static final String[] NAMES = {"DEFAULT_SHOOT_RPM", "kP", "kI", "kD", "kF"};
+    private static final double[] BASE_STEPS = {100, 0.5, 0.5, 0.05, 0.5};
+    private static final double[] MULTIPLIERS = {0.1, 1, 10};
+
+    private static double get(int i) {
+        switch (i) {
+            case 0: return ShooterConfig.DEFAULT_SHOOT_RPM;
+            case 1: return ShooterConfig.kP;
+            case 2: return ShooterConfig.kI;
+            case 3: return ShooterConfig.kD;
+            default: return ShooterConfig.kF;
+        }
+    }
+
+    private static void set(int i, double v) {
+        v = Math.max(0, v);
+        switch (i) {
+            case 0: ShooterConfig.DEFAULT_SHOOT_RPM = v; break;
+            case 1: ShooterConfig.kP = v; break;
+            case 2: ShooterConfig.kI = v; break;
+            case 3: ShooterConfig.kD = v; break;
+            default: ShooterConfig.kF = v; break;
+        }
+    }
 
     @Override
     public void runOpMode() throws InterruptedException {
+        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
+
         RobotHardware robot = new RobotHardware(hardwareMap);
         robot.init();
         robot.enableManualBulkCaching();
+        Flywheel flywheel = new Flywheel(robot.shooterMotor, robot.shooterMotor2);
+        IntakeShooter shooter = new IntakeShooter(flywheel, robot.intakeMotor, robot.transferMotor);
 
-        VoltageSensor battery = hardwareMap.voltageSensor.iterator().next();
-        Flywheel flywheel = new Flywheel(robot.shooterMotor, battery);
-        TurretVision vision = new TurretVision(hardwareMap, DriverConfig.TEST_ALLIANCE);
-
-        double targetRpm = ShooterConfig.DEFAULT_SHOOT_RPM;
-        double lowestVolts = Double.MAX_VALUE;
-        double secondsToReady = -1;
-        long switchedOnNanos = 0;
-        double rangeIn = -1;
-
-        telemetry.addLine("Shooter Tuner: B = flywheel on/off, dpad = speed, RT = feed");
-        telemetry.update();
+        int selected = 1;
+        int multiplierIndex = 1;
+        boolean prevUp = false, prevDown = false, prevLeft = false, prevRight = false, prevX = false;
 
         waitForStart();
 
@@ -67,104 +79,45 @@ public class ShooterTuner extends LinearOpMode {
             while (opModeIsActive()) {
                 robot.clearBulkCache();
 
-                if (gamepad1.b && !lastB) {
-                    flywheel.setOn(!flywheel.isOn());
-                    if (flywheel.isOn()) {
-                        switchedOnNanos = System.nanoTime();
-                        secondsToReady = -1;
-                        lowestVolts = Double.MAX_VALUE;
-                    }
-                }
-                if (gamepad1.dpad_up && !lastUp) {
-                    targetRpm += ShooterConfig.RPM_STEP;
-                }
-                if (gamepad1.dpad_down && !lastDown) {
-                    targetRpm -= ShooterConfig.RPM_STEP;
-                }
-                boolean gainsChanged = false;
-                if (gamepad1.y && !lastY) {
-                    ShooterConfig.SHOOTER_KP += 1.0;
-                    gainsChanged = true;
-                }
-                if (gamepad1.a && !lastA) {
-                    ShooterConfig.SHOOTER_KP = Math.max(0, ShooterConfig.SHOOTER_KP - 1.0);
-                    gainsChanged = true;
-                }
-                if (gamepad1.right_bumper && !lastRb) {
-                    ShooterConfig.SHOOTER_KF += 0.5;
-                    gainsChanged = true;
-                }
-                if (gamepad1.left_bumper && !lastLb) {
-                    ShooterConfig.SHOOTER_KF = Math.max(0, ShooterConfig.SHOOTER_KF - 0.5);
-                    gainsChanged = true;
-                }
-                if (gamepad1.x && !lastX) {
-                    flywheel.retrySpeedControl();
-                }
-                lastX = gamepad1.x;
-                if (gainsChanged) {
-                    flywheel.applyPidf();
-                }
-                lastB = gamepad1.b;
-                lastUp = gamepad1.dpad_up;
-                lastDown = gamepad1.dpad_down;
-                lastY = gamepad1.y;
-                lastA = gamepad1.a;
-                lastRb = gamepad1.right_bumper;
-                lastLb = gamepad1.left_bumper;
+                if (gamepad1.a) flywheel.setOn(true);
+                if (gamepad1.b) flywheel.setOn(false);
 
-                flywheel.setTargetRpm(targetRpm);
-                targetRpm = flywheel.getTargetRpm();
-                flywheel.update();
+                if (gamepad1.dpad_right && !prevRight) selected = (selected + 1) % NAMES.length;
+                if (gamepad1.dpad_left && !prevLeft) selected = (selected + NAMES.length - 1) % NAMES.length;
+                if (gamepad1.x && !prevX) multiplierIndex = (multiplierIndex + 1) % MULTIPLIERS.length;
+                double step = BASE_STEPS[selected] * MULTIPLIERS[multiplierIndex];
+                if (gamepad1.dpad_up && !prevUp) set(selected, get(selected) + step);
+                if (gamepad1.dpad_down && !prevDown) set(selected, get(selected) - step);
+                prevUp = gamepad1.dpad_up;
+                prevDown = gamepad1.dpad_down;
+                prevLeft = gamepad1.dpad_left;
+                prevRight = gamepad1.dpad_right;
+                prevX = gamepad1.x;
 
-                if (flywheel.isReady() && secondsToReady < 0 && switchedOnNanos != 0) {
-                    secondsToReady = (System.nanoTime() - switchedOnNanos) / 1e9;
-                }
+                flywheel.setTargetRpm(ShooterConfig.DEFAULT_SHOOT_RPM);
+                shooter.update(gamepad1.right_trigger > 0.5, gamepad1.right_bumper, gamepad1.left_bumper);
 
-                // Feeds straight away, like the match opmodes: no waiting for speed
-                boolean feeding = gamepad1.right_trigger > DriverConfig.TRIGGER_THRESHOLD;
-                boolean intaking = gamepad1.left_trigger > DriverConfig.TRIGGER_THRESHOLD;
-                double intakePower = feeding || intaking ? ShooterConfig.INTAKE_POWER : 0;
-                robot.intakeMotor.setPower(intakePower);
-                robot.left_intake.setPower(intakePower);
-                robot.right_intake.setPower(intakePower);
-                robot.transferMotor.setPower(feeding ? ShooterConfig.TRANSFER_POWER : 0);
+                double target = flywheel.isOn()
+                        ? ShooterMath.rpmToTicksPerSec(flywheel.getTargetRpm()) : 0;
+                double velocity = ShooterMath.rpmToTicksPerSec(flywheel.getRpm());
+                double velocity2 = ShooterMath.rpmToTicksPerSec(flywheel.getRpm2());
+                PIDFCoefficients applied = flywheel.getHubPidf();
 
-                double volts = battery.getVoltage();
-                if (flywheel.isOn()) {
-                    lowestVolts = Math.min(lowestVolts, volts);
-                }
-
-                vision.configureCameraIfReady();
-                AprilTagClusterDetection tag = vision.pollFresh();
-                if (tag != null) {
-                    rangeIn = tag.ftcPose.range;
-                }
-
+                telemetry.addData("selected", "%s = %.3f (step %.3f)", NAMES[selected], get(selected), step);
+                telemetry.addData("target", target);
+                telemetry.addData("velocity", velocity);
+                telemetry.addData("velocity 2", velocity2);
+                telemetry.addData("error", target - velocity);
+                telemetry.addData("error 2", target - velocity2);
+                telemetry.addData("config kP/kI/kD/kF", "%.2f / %.2f / %.2f / %.2f",
+                        ShooterConfig.kP, ShooterConfig.kI, ShooterConfig.kD, ShooterConfig.kF);
+                telemetry.addData("hub    kP/kI/kD/kF", "%.2f / %.2f / %.2f / %.2f",
+                        applied.p, applied.i, applied.d, applied.f);
                 flywheel.addTelemetry(telemetry);
-                telemetry.addData("Measured speed", "%.0f rpm (0 = no signal,"
-                        + " negative = encoder backwards)", flywheel.getRpm());
-                telemetry.addData("Encoder count", "%d (flywheel off, turn the wheel by"
-                        + " hand: this number must change)", flywheel.getEncoderCount());
-                telemetry.addData("Feeder", feeding ? "FEEDING" : "off");
-                telemetry.addData("Battery", "%.1f V", volts);
-                telemetry.addData("Lowest battery since switch-on", lowestVolts == Double.MAX_VALUE
-                        ? "-" : String.format("%.1f V", lowestVolts));
-                telemetry.addData("Seconds to ready", secondsToReady < 0
-                        ? "-" : String.format("%.2f", secondsToReady));
-                telemetry.addData("kF (RB/LB)", "%.1f", ShooterConfig.SHOOTER_KF);
-                telemetry.addData("kP (Y/A)", "%.1f", ShooterConfig.SHOOTER_KP);
-                telemetry.addData("Range to tag", rangeIn < 0
-                        ? "no tag seen" : String.format("%.0f in", rangeIn));
                 telemetry.update();
             }
         } finally {
-            flywheel.stop();
-            robot.intakeMotor.setPower(0);
-            robot.transferMotor.setPower(0);
-            robot.left_intake.setPower(0);
-            robot.right_intake.setPower(0);
-            vision.close();
+            shooter.stop();
         }
     }
 }

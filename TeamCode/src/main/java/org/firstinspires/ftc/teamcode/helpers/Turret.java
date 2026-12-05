@@ -1,7 +1,9 @@
 package org.firstinspires.ftc.teamcode.helpers;
 
-import org.firstinspires.ftc.teamcode.config.TurretConfig;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.util.Range;
+
+import org.firstinspires.ftc.teamcode.config.TurretConfig;
 
 public class Turret {
 
@@ -10,77 +12,76 @@ public class Turret {
 
     private double power = 0;
 
+    /** @param motor the turret motor, or null when the turret is disabled (it then does nothing) */
     public Turret(DcMotorEx motor) {
         this.motor = motor;
-        this.startingPosition = motor.getCurrentPosition();
+        this.startingPosition = motor == null ? 0 : motor.getCurrentPosition();
     }
 
-    /**
-     * Manual control with soft limits.
-     *
-     * @param input - joystick value from -1 to 1
-     */
+    public boolean isEnabled() {
+        return motor != null;
+    }
+
+    /** Manual control. input is a joystick value from -1 to 1. */
     public void manual(double input) {
-        applyCommanded(input * TurretConfig.MANUAL_POWER_SCALE * TurretConfig.POWER_SIGN);
+        if (motor == null) {
+            return;
+        }
+        setPower(input * TurretConfig.MANUAL_POWER_SCALE * TurretConfig.POWER_SIGN);
     }
 
     /**
-     * Drives the turret to an angle and holds it there, using the motor encoder.
-     * Call every loop.
-     *
-     * @param targetDeg          turret angle to hold, in degrees from the initialized
-     *                           center. Angles outside the soft limits are moved a full
-     *                           turn if that fits, otherwise held at the nearer limit.
-     * @param targetVelDegPerSec how fast the target angle is moving (0 for a fixed
-     *                           target). Lets the turret keep up with a spinning robot
-     *                           without waiting for an error to build up.
+     * Turns toward an angle at a fixed power and stops inside the tolerance. Call
+     * every loop. The angle is in degrees from where the turret started, and is
+     * kept inside the soft limits.
      */
-    public void holdAngle(double targetDeg, double targetVelDegPerSec) {
-        double degrees = getDegrees();
-        // Aim for a little inside the soft limits so overshoot does not land past them
-        double target = TurretMath.wrapIntoLimits(
-                targetDeg, degrees,
-                TurretConfig.MIN_LIMIT_DEG + TurretConfig.LIMIT_MARGIN_DEG,
-                TurretConfig.MAX_LIMIT_DEG - TurretConfig.LIMIT_MARGIN_DEG);
+    public void holdAngle(double targetDeg) {
+        if (motor == null) {
+            return;
+        }
+        double target = Range.clip(targetDeg, TurretConfig.MIN_LIMIT_DEG, TurretConfig.MAX_LIMIT_DEG);
+        double angle = getDegrees();
 
-        // If the real target is out of reach the turret is parked at a limit, which
-        // is not moving: feedforward here would push it through or off the limit.
-        double targetVel = TurretMath.sameDirection(target, targetDeg) ? targetVelDegPerSec : 0;
+        double error = target - angle;
 
-        applyCommanded(TurretMath.holdPower(
-                target - degrees, getVelocityDegPerSec(), targetVel));
+        if (Math.abs(error) <= TurretConfig.TOLERANCE_DEG) {
+            setPower(0);
+            return;
+        }
+
+        setPower(Math.signum(error) * TurretConfig.TRACK_POWER);
     }
 
     public void stop() {
-        applyCommanded(0);
+        if (motor == null) {
+            return;
+        }
+        setPower(0);
     }
 
-    /**
-     * @param commanded motor power. Positive must increase turret degrees: the soft
-     *                  limits and holdAngle both rely on it.
-     */
-    private void applyCommanded(double commanded) {
+    /** Positive power must increase the turret angle. Stops at the soft limits. */
+    private void setPower(double commanded) {
         double degrees = getDegrees();
-
         if (degrees >= TurretConfig.MAX_LIMIT_DEG && commanded > 0) {
             commanded = 0;
         } else if (degrees <= TurretConfig.MIN_LIMIT_DEG && commanded < 0) {
             commanded = 0;
         }
-
-        power = commanded;
-        motor.setPower(commanded);
+        power = Range.clip(commanded, -TurretConfig.MAX_POWER, TurretConfig.MAX_POWER);
+        motor.setPower(power);
     }
 
     public double getDegrees() {
+        if (motor == null) {
+            return 0;
+        }
         return (motor.getCurrentPosition() - startingPosition) / TurretConfig.TICKS_PER_DEGREE;
     }
 
-    public double getVelocityDegPerSec() {
-        return motor.getVelocity() / TurretConfig.TICKS_PER_DEGREE;
-    }
-
     public int getTicks() {
+        if (motor == null) {
+            return 0;
+        }
         return motor.getCurrentPosition() - startingPosition;
     }
 

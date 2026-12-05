@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.auto.autold;
 
 import static com.pedropathing.api.Paths.*;
 import com.pedropathing.api.Paths;
@@ -16,20 +16,22 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
+import org.firstinspires.ftc.teamcode.helpers.RobotHardware;
 import org.firstinspires.ftc.teamcode.utils.pedro.Constants;
 
 @Autonomous(name = "AutoPath", group = "Autonomous")
-public class AutoPath extends LinearOpMode {
+public class Red2Tip extends LinearOpMode {
 
     private Follower follower;
+    private RobotHardware robotHardware;
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(8, 11, 90);
-    private final Pose path1 = poseFactory.of(7.9809, 8.0191, 90);
-    private final Pose shoot2 = poseFactory.of(28.7902, 120.7993, 79.5459);
+    private final Pose start = poseFactory.of(8, 11, 90+180);
+    private final Pose path1 = poseFactory.of(7.9809, 8.0191, 90+180);
+    private final Pose shoot2 = poseFactory.of(28.7902, 120.7993, 80);
     private final Pose point3 = poseFactory.of(12, 47, 0);
-    private final Pose point4 = poseFactory.of(7.003, 119.6526, 93.9346);
+    private final Pose point4 = poseFactory.of(7.003, 119.6526, 94);
 
     // Autonomous routine
     public Command autoRoutine() {
@@ -44,6 +46,8 @@ public class AutoPath extends LinearOpMode {
     @Override
     public void runOpMode() {
         Scheduler.reset();
+        robotHardware = new RobotHardware(hardwareMap);
+        robotHardware.init();
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
         follower.update();
@@ -69,6 +73,9 @@ public class AutoPath extends LinearOpMode {
     }
 
     public Path path1() {
+        robotHardware.left_intake.setPower(1);
+        robotHardware.right_intake.setPower(1);
+        robotHardware.intakeMotor.setPower(1);
         return Paths.line(start, path1).linear(start, path1);
     }
 

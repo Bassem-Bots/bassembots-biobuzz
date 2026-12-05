@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import org.firstinspires.ftc.teamcode.config.DriverConfig;
 import org.firstinspires.ftc.teamcode.config.TurretConfig;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -15,36 +17,32 @@ import org.firstinspires.ftc.teamcode.helpers.TurretTracker;
 
 /**
  * Turret tracking test opmode (no driving). Follows the alliance set in
- * DriverConfig.TEST_ALLIANCE. Tune the position loop
- * in "Turret Tuner" first, then use this to check tracking and tune kV.
+ * DriverConfig.TEST_ALLIANCE.
  *
  * Gamepad 1:
  *   Left trigger / right trigger / X   intake / shoot / reverse
  *                                      (shooting does not wait for the flywheel)
  *   B                                  flywheel on / off
  *   Dpad right / left                  flywheel speed +/- 100 rpm
- *   Dpad up / down                     kV +/-  (raise if the turret lags a robot spin)
- *   Y / A                              kP +/-
  *   Back                               forget the target and re-acquire
- *   Hold left bumper                   fine steps
  */
 @TeleOp(name = "Turret Tracking", group = "Linear Opmode")
 public class TurretTracking extends LinearOpMode {
 
-    private boolean lastUp, lastDown, lastY, lastA, lastB, lastBack, lastLeft, lastRight;
+    private boolean lastB, lastBack, lastLeft, lastRight;
     // Driver's dpad adjustment to the flywheel speed, in rpm
     private double rpmTrim = 0;
 
     @Override
     public void runOpMode() throws InterruptedException {
+        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
 
         RobotHardware robot = new RobotHardware(hardwareMap);
         robot.init();
         robot.enableManualBulkCaching();
 
         Turret turret = new Turret(robot.shooterTurnMotor);
-        Flywheel flywheel = new Flywheel(
-                robot.shooterMotor, hardwareMap.voltageSensor.iterator().next());
+        Flywheel flywheel = new Flywheel(robot.shooterMotor, robot.shooterMotor2);
         IntakeShooter intakeShooter = new IntakeShooter(
                 flywheel,
                 robot.intakeMotor,
@@ -55,8 +53,10 @@ public class TurretTracking extends LinearOpMode {
         long lastLoopNanos = System.nanoTime();
 
         telemetry.addLine("BIOBUZZ Turret Tracking test");
+        if (!TurretConfig.ENABLED) {
+            telemetry.addLine("TURRET DISABLED (TurretConfig.ENABLED): camera and flywheel only");
+        }
         telemetry.addLine("Tracking " + DriverConfig.TEST_ALLIANCE + " AprilTag clusters");
-        telemetry.addLine("Tune: dpad up/down = kV, Y/A = kP, hold LB = fine steps");
         telemetry.addLine("Back = forget target, B = flywheel on/off, dpad left/right = speed");
         telemetry.addLine("Left trigger = intake, Right trigger = shoot,");
         telemetry.addLine("X = reverse intake/transfer");
@@ -72,7 +72,10 @@ public class TurretTracking extends LinearOpMode {
                 double loopHz = 1e9 / Math.max(1, now - lastLoopNanos);
                 lastLoopNanos = now;
 
-                updateTuning(tracker);
+                if (gamepad1.back && !lastBack) {
+                    tracker.reset();
+                }
+                lastBack = gamepad1.back;
 
                 if (gamepad1.b && !lastB) {
                     flywheel.setOn(!flywheel.isOn());
@@ -106,10 +109,8 @@ public class TurretTracking extends LinearOpMode {
                         ? String.format("%.0f in", tracker.getRangeIn()) : "no tag seen yet");
                 telemetry.addData("Intake / feeder", intakeShooter.getState());
                 tracker.addTelemetry(telemetry);
-                telemetry.addData("Turret Angle", "%.2f", turret.getDegrees());
-                telemetry.addData("Motor Power", "%.4f", turret.getPower());
-                telemetry.addData("kV (dpad)", "%.5f", TurretConfig.kV);
-                telemetry.addData("kP (Y/A)", "%.4f", TurretConfig.kP);
+                telemetry.addData("Turret Angle", turret.getDegrees());
+                telemetry.addData("Motor Power", turret.getPower());
                 telemetry.addData("Loop Hz", "%.0f", loopHz);
 
                 double deg = turret.getDegrees();
@@ -124,34 +125,5 @@ public class TurretTracking extends LinearOpMode {
             intakeShooter.stop();
             tracker.close();
         }
-    }
-
-    // Edge-detected so each press changes a gain once. Values reset to
-    // TurretConfig defaults on restart, so copy final numbers back into that file.
-    private void updateTuning(TurretTracker tracker) {
-
-        double scale = gamepad1.left_bumper ? 0.1 : 1.0;
-
-        if (gamepad1.dpad_up && !lastUp) {
-            TurretConfig.kV += 0.0001 * scale;
-        }
-        if (gamepad1.dpad_down && !lastDown) {
-            TurretConfig.kV = Math.max(0, TurretConfig.kV - 0.0001 * scale);
-        }
-        if (gamepad1.y && !lastY) {
-            TurretConfig.kP += 0.001 * scale;
-        }
-        if (gamepad1.a && !lastA) {
-            TurretConfig.kP = Math.max(0, TurretConfig.kP - 0.001 * scale);
-        }
-        if (gamepad1.back && !lastBack) {
-            tracker.reset();
-        }
-
-        lastUp = gamepad1.dpad_up;
-        lastDown = gamepad1.dpad_down;
-        lastY = gamepad1.y;
-        lastA = gamepad1.a;
-        lastBack = gamepad1.back;
     }
 }

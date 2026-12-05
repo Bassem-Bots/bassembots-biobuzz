@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -30,6 +31,7 @@ import org.firstinspires.ftc.vision.VisionPortal;
  *
  * Follows the alliance set in DriverConfig.TEST_ALLIANCE.
  */
+@Disabled
 @TeleOp(name = "Camera Check", group = "Linear Opmode")
 public class CameraCheck extends LinearOpMode {
 

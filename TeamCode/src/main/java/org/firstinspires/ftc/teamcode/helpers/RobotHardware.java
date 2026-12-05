@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.helpers;
 
 import org.firstinspires.ftc.teamcode.config.HardwareConfig;
+import org.firstinspires.ftc.teamcode.config.TurretConfig;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -19,6 +20,8 @@ public class RobotHardware {
     public DcMotor rightBackDrive;
 
     public DcMotorEx shooterMotor;
+    public DcMotorEx shooterMotor2;
+    // null while TurretConfig.ENABLED is false
     public DcMotorEx shooterTurnMotor;
     public DcMotor transferMotor;
     public DcMotor intakeMotor;
@@ -38,7 +41,10 @@ public class RobotHardware {
         rightBackDrive = hwMap.get(DcMotor.class, HardwareConfig.RIGHT_BACK);
 
         shooterMotor = hwMap.get(DcMotorEx.class, HardwareConfig.SHOOTER_MOTOR);
-        shooterTurnMotor = hwMap.get(DcMotorEx.class, HardwareConfig.TURRET_MOTOR);
+        shooterMotor2 = hwMap.get(DcMotorEx.class, HardwareConfig.SHOOTER_MOTOR_2);
+        shooterTurnMotor = TurretConfig.ENABLED
+                ? hwMap.get(DcMotorEx.class, HardwareConfig.TURRET_MOTOR)
+                : null;
         intakeMotor = hwMap.get(DcMotor.class, HardwareConfig.INTAKE_MOTOR);
         transferMotor = hwMap.get(DcMotor.class, HardwareConfig.TRANSFER_MOTOR);
 
@@ -60,11 +66,14 @@ public class RobotHardware {
         leftBackDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         rightBackDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
-        shooterTurnMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        shooterTurnMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        shooterTurnMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        if (shooterTurnMotor != null) {
+            shooterTurnMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+            shooterTurnMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+            shooterTurnMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        }
 
         shooterMotor.setDirection(HardwareConfig.SHOOTER_DIRECTION);
+        shooterMotor2.setDirection(HardwareConfig.SHOOTER_2_DIRECTION);
     }
 
     /**

@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -34,6 +35,7 @@ import java.util.List;
  * If the kicker spins without stopping at most positions and only stops near 0.50,
  * it is a continuous-rotation servo, not a position servo.
  */
+@Disabled
 @TeleOp(name = "Kicker Test", group = "Linear Opmode")
 public class KickerTest extends LinearOpMode {
 

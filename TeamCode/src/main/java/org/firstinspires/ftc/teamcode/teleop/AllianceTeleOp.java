@@ -30,17 +30,18 @@ import org.firstinspires.ftc.teamcode.helpers.TurretTracker;
  *   B                   flywheel on / off. It stays spinning between shots.
  *   X                   reverse intake / transfer
  *   A                   kicker engage / disengage (toggle)
+ *   Dpad left / right   previous / next shooter preset (angle + rpm, ShooterConfig)
  *   Dpad up / down      flywheel speed +/- 100 rpm
  *   Y                   toggle turret TRACKING / MANUAL
  *   Bumpers (manual)    turret left / right (gamepad 2 left stick X also works)
  *
- * Gamepad 2 (live tracking tuning, resets on robot restart, copy results into
- * TurretConfig). Tune kP/kD/kS in the "Turret Tuner" opmode first.
+ * Gamepad 2:
  *   Left stick X        turret left / right (manual mode)
- *   Dpad up / down      kP +/-
- *   Dpad left / right   kD -/+
- *   Bumpers             kV -/+ (raise if the turret lags when the robot spins)
- *   Hold A              fine steps
+ *   Dpad left / right   previous / next shooter preset (same as gamepad 1)
+ *   Dpad up / down      flywheel speed +/- 100 rpm (same as gamepad 1)
+ *
+ * While TurretConfig.ENABLED is false the turret does not move: Y and the bumpers do
+ * nothing. The camera still runs (in TRACKING) to measure the distance to the goal.
  */
 public abstract class AllianceTeleOp extends LinearOpMode {
 
@@ -55,14 +56,14 @@ public abstract class AllianceTeleOp extends LinearOpMode {
     private IntakeShooter intakeShooter;
     // Driver's dpad adjustment to the flywheel speed, in rpm
     private double rpmTrim = 0;
+    private int presetIndex = 0;
     private TurretTracker tracker;
 
-    private TurretMode turretMode = DriverConfig.TURRET_STARTS_IN_TRACKING
+    private TurretMode turretMode = !TurretConfig.ENABLED || DriverConfig.TURRET_STARTS_IN_TRACKING
             ? TurretMode.TRACKING
             : TurretMode.MANUAL;
-    private boolean lastY, lastUp, lastDown, lastB, lastA;
+    private boolean lastY, lastUp, lastDown, lastLeft, lastRight, lastB, lastA;
     private boolean kickerEngaged = false;
-    private boolean lastUp2, lastDown2, lastLeft2, lastRight2, lastLb2, lastRb2;
 
     protected AllianceTeleOp(String alliance) {
         this.alliance = alliance;
@@ -82,7 +83,7 @@ public abstract class AllianceTeleOp extends LinearOpMode {
                 robot.rightBackDrive
         );
         turret = new Turret(robot.shooterTurnMotor);
-        flywheel = new Flywheel(robot.shooterMotor, hardwareMap.voltageSensor.iterator().next());
+        flywheel = new Flywheel(robot.shooterMotor, robot.shooterMotor2);
         intakeShooter = new IntakeShooter(
                 flywheel,
                 robot.intakeMotor,
@@ -92,7 +93,9 @@ public abstract class AllianceTeleOp extends LinearOpMode {
         tracker = new TurretTracker(hardwareMap, turret, alliance);
 
         telemetry.addLine("BIOBUZZ " + alliance + " TeleOp initialized");
-        telemetry.addLine("Turret starts in " + turretMode + " (Y toggles)");
+        telemetry.addLine(TurretConfig.ENABLED
+                ? "Turret starts in " + turretMode + " (Y toggles)"
+                : "Turret DISABLED (TurretConfig.ENABLED)");
         telemetry.update();
 
         waitForStart();
@@ -122,8 +125,8 @@ public abstract class AllianceTeleOp extends LinearOpMode {
 
                 // Right trigger = intake only. Left trigger = shoot.
                 intakeShooter.update(
-                        gamepad1.right_trigger > DriverConfig.TRIGGER_THRESHOLD,
-                        gamepad1.left_trigger > DriverConfig.TRIGGER_THRESHOLD,
+                        gamepad1.right_trigger_pressed,
+                        gamepad1.left_trigger_pressed,
                         gamepad1.x
                 );
                 updateIntakeServos();
@@ -141,7 +144,7 @@ public abstract class AllianceTeleOp extends LinearOpMode {
     }
 
     private void updateButtons() {
-        if (gamepad1.y && !lastY) {
+        if (TurretConfig.ENABLED && gamepad1.y && !lastY) {
             if (turretMode == TurretMode.TRACKING) {
                 turretMode = TurretMode.MANUAL;
             } else {
@@ -161,52 +164,35 @@ public abstract class AllianceTeleOp extends LinearOpMode {
                         : ShooterConfig.KICKER_OFF_POS);
             }
         }
-        if (gamepad1.dpad_up && !lastUp) {
+        boolean up = gamepad1.dpad_up || gamepad2.dpad_up;
+        boolean down = gamepad1.dpad_down || gamepad2.dpad_down;
+        if (up && !lastUp) {
             rpmTrim += ShooterConfig.RPM_STEP;
         }
-        if (gamepad1.dpad_down && !lastDown) {
+        if (down && !lastDown) {
             rpmTrim -= ShooterConfig.RPM_STEP;
         }
+        boolean left = gamepad1.dpad_left || gamepad2.dpad_left;
+        boolean right = gamepad1.dpad_right || gamepad2.dpad_right;
+        int step = (right && !lastRight ? 1 : 0) - (left && !lastLeft ? 1 : 0);
+        if (step != 0) {
+            int next = ShooterMath.stepPreset(presetIndex, step);
+            if (next != presetIndex) {
+                presetIndex = next;
+                rpmTrim = 0;
+            }
+        }
         flywheel.setTargetRpm(ShooterMath.targetRpm(
-                tracker.hasRange(), tracker.getRangeIn(), rpmTrim));
+                tracker.hasRange(), tracker.getRangeIn(), rpmTrim,
+                ShooterMath.presetRpm(presetIndex)));
 
         lastY = gamepad1.y;
         lastB = gamepad1.b;
         lastA = gamepad1.a;
-        lastUp = gamepad1.dpad_up;
-        lastDown = gamepad1.dpad_down;
-
-        updateTuning();
-    }
-
-    private void updateTuning() {
-        double scale = gamepad2.a ? 0.1 : 1.0;
-
-        if (gamepad2.dpad_up && !lastUp2) {
-            TurretConfig.kP += 0.001 * scale;
-        }
-        if (gamepad2.dpad_down && !lastDown2) {
-            TurretConfig.kP = Math.max(0, TurretConfig.kP - 0.001 * scale);
-        }
-        if (gamepad2.dpad_right && !lastRight2) {
-            TurretConfig.kD += 0.0005 * scale;
-        }
-        if (gamepad2.dpad_left && !lastLeft2) {
-            TurretConfig.kD = Math.max(0, TurretConfig.kD - 0.0005 * scale);
-        }
-        if (gamepad2.right_bumper && !lastRb2) {
-            TurretConfig.kV += 0.0001 * scale;
-        }
-        if (gamepad2.left_bumper && !lastLb2) {
-            TurretConfig.kV = Math.max(0, TurretConfig.kV - 0.0001 * scale);
-        }
-
-        lastUp2 = gamepad2.dpad_up;
-        lastDown2 = gamepad2.dpad_down;
-        lastLeft2 = gamepad2.dpad_left;
-        lastRight2 = gamepad2.dpad_right;
-        lastLb2 = gamepad2.left_bumper;
-        lastRb2 = gamepad2.right_bumper;
+        lastUp = up;
+        lastDown = down;
+        lastLeft = left;
+        lastRight = right;
     }
 
     // The intake servos run alongside the intake motor, same as in autonomous.
@@ -218,11 +204,21 @@ public abstract class AllianceTeleOp extends LinearOpMode {
 
     private void addTelemetry() {
         telemetry.addData("Alliance", alliance);
-        telemetry.addData("Turret Mode (Y)", turretMode);
+        if (TurretConfig.ENABLED) {
+            telemetry.addData("Turret Mode (Y)", turretMode);
+        } else {
+            telemetry.addData("Turret", "DISABLED");
+        }
         flywheel.addTelemetry(telemetry);
+        telemetry.addData("Preset (dpad left/right)", "%d of %d: %.0f deg, %.0f rpm",
+                presetIndex + 1, ShooterConfig.PRESET_RPMS.length,
+                presetIndex < ShooterConfig.PRESET_ANGLES_DEG.length
+                        ? ShooterConfig.PRESET_ANGLES_DEG[presetIndex] : 0,
+                ShooterMath.presetRpm(presetIndex));
         telemetry.addData("Speed trim (dpad up/down)", "%+.0f rpm", rpmTrim);
+        telemetry.addData("Target rpm", "%.0f", flywheel.getTargetRpm());
         telemetry.addData("Speed from", ShooterConfig.USE_RANGE_FOR_SPEED && tracker.hasRange()
-                ? "distance table" : "default");
+                ? "distance table" : "preset");
         telemetry.addData("Range to goal", tracker.hasRange()
                 ? String.format("%.0f in", tracker.getRangeIn()) : "no tag seen yet");
         telemetry.addData("Intake / feeder", intakeShooter.getState());
@@ -232,10 +228,10 @@ public abstract class AllianceTeleOp extends LinearOpMode {
                 : kickerEngaged ? "ENGAGED" : "off");
         tracker.addTelemetry(telemetry);
 
-        telemetry.addData("Turret Angle", "%.2f", turret.getDegrees());
-        telemetry.addData("Turret Power", "%.4f", turret.getPower());
-        telemetry.addData("kP / kD / kV", "%.4f / %.5f / %.5f",
-                TurretConfig.kP, TurretConfig.kD, TurretConfig.kV);
+        if (TurretConfig.ENABLED) {
+            telemetry.addData("Turret Angle", "%.2f", turret.getDegrees());
+            telemetry.addData("Turret Power", "%.4f", turret.getPower());
+        }
         telemetry.update();
     }
 }
