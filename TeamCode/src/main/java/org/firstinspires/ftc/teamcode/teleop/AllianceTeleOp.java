@@ -33,7 +33,7 @@ import org.firstinspires.ftc.teamcode.helpers.TurretTracker;
  *                       wait for the flywheel to reach speed, so start the flywheel
  *                       with B first for a full-speed shot. Nothing feeds until locked.
  *   B                   flywheel on / off. It stays spinning between shots.
- *   X                   reverse intake / transfer
+ *   X                   reverse intake, transfer forward
  *   A                   kicker engage / disengage (toggle)
  *   Dpad left / right   previous / next shooter preset (angle + rpm, ShooterConfig)
  *   Dpad up / down      flywheel speed +/- 100 rpm

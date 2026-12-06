@@ -34,7 +34,7 @@ public class ShooterLogicTest {
         assertEquals(1.0, ShooterLogic.transferPower(State.FEEDING), 1e-9);
         assertEquals(0.0, ShooterLogic.transferPower(State.INTAKING), 1e-9);
         assertEquals(0.0, ShooterLogic.transferPower(State.IDLE), 1e-9);
-        assertEquals(-1.0, ShooterLogic.transferPower(State.REVERSING), 1e-9);
+        assertEquals(1.0, ShooterLogic.transferPower(State.REVERSING), 1e-9);
     }
 
     @Test

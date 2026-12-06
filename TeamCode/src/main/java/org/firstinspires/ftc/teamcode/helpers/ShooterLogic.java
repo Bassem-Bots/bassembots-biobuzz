@@ -55,7 +55,7 @@ public final class ShooterLogic {
                         ? ShooterConfig.TRANSFER_POWER
                         : 0;
             case REVERSING:
-                return -ShooterConfig.TRANSFER_POWER;
+                return ShooterConfig.TRANSFER_POWER;
             default:
                 return 0;
         }
