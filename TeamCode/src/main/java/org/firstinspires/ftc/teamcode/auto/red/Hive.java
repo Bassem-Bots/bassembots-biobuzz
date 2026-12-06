@@ -42,7 +42,7 @@ public class Hive extends LinearOpMode {
     // The intake path (path1) ends in the corner. If the robot cannot quite reach
     // the end (a ball jammed against the wall, wheels slipping), it gives up after
     // this long (ms) and drives back anyway. Too short cuts the intake run short.
-    private static final double INTAKE_PATH_LIMIT_MS = 3000;
+    private static final double INTAKE_PATH_LIMIT_MS = 5000;
 
     // Autonomous routine
     public Command autoRoutine() {
