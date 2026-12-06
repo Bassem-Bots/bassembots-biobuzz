@@ -21,7 +21,7 @@ import org.firstinspires.ftc.teamcode.helpers.Flywheel;
 import org.firstinspires.ftc.teamcode.helpers.RobotHardware;
 import org.firstinspires.ftc.teamcode.utils.pedro.Constants;
 
-@Autonomous(name = "Red Parkside", group = "Autonomous")
+@Autonomous(name = "Park Side", group = "Autonomous")
 public class Parking extends LinearOpMode {
 
     private Follower follower;
