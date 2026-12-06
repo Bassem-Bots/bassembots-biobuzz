@@ -63,6 +63,48 @@ public class ShooterMathTest {
     }
 
     @Test
+    public void distanceIsStraightLineToTheGoal() {
+        assertEquals(50, ShooterMath.distanceIn(88, 88, 128, 118), 1e-9);
+        assertEquals(0, ShooterMath.distanceIn(10, 10, 10, 10), 1e-9);
+    }
+
+    @Test
+    public void fitLineFindsTheSlopeAndIntercept() {
+        double[] line = ShooterMath.fitLine(IN, RPM);
+        assertEquals(15, line[0], 1e-9);
+        assertEquals(2600, line[1], 1e-9);
+    }
+
+    @Test
+    public void fitLineAveragesNoisyPoints() {
+        double[] in = {40, 80, 120};
+        double[] rpm = {3300, 3700, 4400};
+        // The line does not pass through every point, but is the best fit
+        assertEquals(3800, ShooterMath.rpmForRangeFit(80, in, rpm), 1e-6);
+        assertEquals(4350, ShooterMath.rpmForRangeFit(120, in, rpm), 1e-6);
+    }
+
+    @Test
+    public void fitLineHandlesDegenerateTables() {
+        ShooterConfig.DEFAULT_SHOOT_RPM = 4000;
+        assertEquals(4000, ShooterMath.rpmForRangeFit(50, new double[0], new double[0]), 1e-9);
+        assertEquals(3000, ShooterMath.rpmForRangeFit(50, new double[]{60}, new double[]{3000}), 1e-9);
+        assertEquals(3500, ShooterMath.rpmForRangeFit(50, new double[]{60, 60}, new double[]{3000, 4000}), 1e-9);
+    }
+
+    @Test
+    public void targetUsesTheFitWhenSwitchedOn() {
+        ShooterConfig.RANGE_TABLE_IN = new double[]{40, 80, 120};
+        ShooterConfig.RANGE_TABLE_RPM = new double[]{3300, 3700, 4400};
+        ShooterConfig.USE_RANGE_FOR_SPEED = true;
+        ShooterConfig.USE_LINEAR_FIT = true;
+        assertEquals(3800, ShooterMath.targetRpm(true, 80, 0), 1e-6);
+        ShooterConfig.USE_LINEAR_FIT = false;
+        assertEquals(3700, ShooterMath.targetRpm(true, 80, 0), 1e-9);
+        ShooterConfig.USE_LINEAR_FIT = true;
+    }
+
+    @Test
     public void presetIsTheBaseSpeedWhenTheTableIsOff() {
         ShooterConfig.USE_RANGE_FOR_SPEED = false;
         assertEquals(2650, ShooterMath.targetRpm(true, 60, 100, 2550), 1e-9);
