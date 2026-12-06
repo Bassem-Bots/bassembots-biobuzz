@@ -35,7 +35,7 @@ public class ShooterConfig {
     // The speed the flywheel starts at when you press B (and the speed used when the
     // distance table below is switched off). The dpad then moves it up and down.
     // Copied from biobuzz-2027 (1190 ticks/sec).
-    public static double DEFAULT_SHOOT_RPM = 2500;
+    public static double DEFAULT_SHOOT_RPM = 2400;
     // How much one dpad press changes the speed in TeleOpx
     public static double RPM_STEP = 100;
     // The speed is never set outside these. The motor's free speed is 6000 on a full
@@ -83,7 +83,14 @@ public class ShooterConfig {
     public static boolean USE_RANGE_FOR_SPEED = false;
     // Distance to the goal tags in inches ("Range to goal" on the Driver Station),
     // nearest first, and the motor rpm that scores from each distance.
+    // true  = fit one straight line through the table points (linear regression:
+    //         rpm = slope * distance + intercept), so noisy measurements average out.
+    //         Add as many rows as you like, the more shots you log the better the fit.
+    // false = draw straight lines between neighbouring rows instead
+    public static boolean USE_LINEAR_FIT = true;
     // PLACEHOLDER VALUES, NOT CALIBRATED: measure your own before switching this on.
+    // To calibrate: stand at several distances, tune the rpm (dpad) until it scores,
+    // and add a row to both arrays (same order, same length).
     public static double[] RANGE_TABLE_IN = {40, 80, 120};
     public static double[] RANGE_TABLE_RPM = {2200, 2500, 2800};
 

@@ -48,6 +48,44 @@ public final class ShooterMath {
         return rpms[last];
     }
 
+    /** Straight-line distance between two field positions, in inches. */
+    public static double distanceIn(double x1, double y1, double x2, double y2) {
+        return Math.hypot(x2 - x1, y2 - y1);
+    }
+
+    /**
+     * Least-squares straight line through the (distance, rpm) points: rpm = slope * distance + intercept.
+     * With one point the line is flat at that speed; with none it is flat at DEFAULT_SHOOT_RPM.
+     *
+     * @return {slope, intercept}
+     */
+    public static double[] fitLine(double[] rangesIn, double[] rpms) {
+        int n = Math.min(rangesIn.length, rpms.length);
+        if (n == 0) {
+            return new double[]{0, ShooterConfig.DEFAULT_SHOOT_RPM};
+        }
+        double meanX = 0, meanY = 0;
+        for (int i = 0; i < n; i++) {
+            meanX += rangesIn[i];
+            meanY += rpms[i];
+        }
+        meanX /= n;
+        meanY /= n;
+        double sxx = 0, sxy = 0;
+        for (int i = 0; i < n; i++) {
+            sxx += (rangesIn[i] - meanX) * (rangesIn[i] - meanX);
+            sxy += (rangesIn[i] - meanX) * (rpms[i] - meanY);
+        }
+        double slope = sxx > 0 ? sxy / sxx : 0;
+        return new double[]{slope, meanY - slope * meanX};
+    }
+
+    /** Speed for a distance from the best-fit line through the table (linear regression). */
+    public static double rpmForRangeFit(double rangeIn, double[] rangesIn, double[] rpms) {
+        double[] line = fitLine(rangesIn, rpms);
+        return line[0] * rangeIn + line[1];
+    }
+
     /**
      * The flywheel speed to aim for right now.
      *
@@ -65,9 +103,12 @@ public final class ShooterMath {
      */
     public static double targetRpm(boolean hasRange, double rangeIn, double trimRpm,
                                    double presetRpm) {
-        double base = ShooterConfig.USE_RANGE_FOR_SPEED && hasRange
-                ? rpmForRange(rangeIn, ShooterConfig.RANGE_TABLE_IN, ShooterConfig.RANGE_TABLE_RPM)
-                : presetRpm;
+        double base = presetRpm;
+        if (ShooterConfig.USE_RANGE_FOR_SPEED && hasRange) {
+            base = ShooterConfig.USE_LINEAR_FIT
+                    ? rpmForRangeFit(rangeIn, ShooterConfig.RANGE_TABLE_IN, ShooterConfig.RANGE_TABLE_RPM)
+                    : rpmForRange(rangeIn, ShooterConfig.RANGE_TABLE_IN, ShooterConfig.RANGE_TABLE_RPM);
+        }
         return base + trimRpm;
     }
 

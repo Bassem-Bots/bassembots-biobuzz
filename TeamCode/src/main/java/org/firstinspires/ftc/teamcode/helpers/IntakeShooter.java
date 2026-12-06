@@ -31,14 +31,26 @@ public class IntakeShooter {
      * @param reverseHeld run the intake and transfer backwards to clear a jam
      */
     public void update(boolean intakeHeld, boolean feedHeld, boolean reverseHeld) {
+        update(intakeHeld, feedHeld, true, reverseHeld);
+    }
+
+    /**
+     * Same, but the transfer can be held back while the robot is still lining up.
+     *
+     * @param shootHeld the shoot trigger is held: spins the flywheel up if it is off
+     * @param feedReady the robot is locked on, so the intake and transfer may run.
+     *                  While false the flywheel still spins up but nothing feeds.
+     */
+    public void update(boolean intakeHeld, boolean shootHeld, boolean feedReady,
+                       boolean reverseHeld) {
         // Asking to shoot switches the flywheel on. It is never switched off here:
         // it stays spinning for the next shot until the driver turns it off.
-        if (feedHeld) {
+        if (shootHeld) {
             flywheel.setOn(true);
         }
         flywheel.update();
 
-        state = ShooterLogic.decide(feedHeld, reverseHeld, intakeHeld);
+        state = ShooterLogic.decide(shootHeld && feedReady, reverseHeld, intakeHeld);
 
         intake.setPower(ShooterLogic.intakePower(state));
         transfer.setPower(ShooterLogic.transferPower(state));

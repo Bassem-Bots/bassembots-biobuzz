@@ -7,6 +7,9 @@ import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 
@@ -41,6 +44,9 @@ public class TurretTracker {
     private boolean pinpointReady = false;
     private double headingDeg = 0;
     private double headingVelDegPerSec = 0;
+    private double posXIn = 0;
+    private double posYIn = 0;
+    private boolean hasPose = false;
     private String lastCluster = "";
     private double lastBearing = 0;
     private double lastRange = 0;
@@ -65,6 +71,16 @@ public class TurretTracker {
 
     /** Call once per loop while tracking. */
     public void update() {
+        update(true);
+    }
+
+    /**
+     * Call once per loop. Reads the camera and the heading and keeps the aim up to date.
+     *
+     * @param driveTurret false to only measure the aim (for turning the whole robot
+     *                    with getAimErrorDeg()) and leave the turret alone
+     */
+    public void update(boolean driveTurret) {
         readHeading();
 
         long now = System.nanoTime();
@@ -108,6 +124,9 @@ public class TurretTracker {
             }
         }
 
+        if (!driveTurret) {
+            return;
+        }
         if (hasAim) {
             // Aim a little inside the soft limits so overshoot does not land past them
             turret.holdAngle(TurretMath.wrapIntoLimits(
@@ -118,6 +137,21 @@ public class TurretTracker {
         } else {
             turret.stop();
         }
+    }
+
+    /**
+     * How far the shooter has to turn to face the goal, in degrees, using the latest
+     * heading. Positive = the goal is counter-clockwise (to the left). Only
+     * meaningful when hasAim() is true.
+     */
+    public double getAimErrorDeg() {
+        return TurretMath.wrap180(
+                TurretMath.turretTargetDeg(fieldAimDeg, headingDeg) - turret.getDegrees());
+    }
+
+    /** Milliseconds since the goal tags were last measured. Huge if never. */
+    public double getMsSinceSeen() {
+        return hasAim ? (System.nanoTime() - lastSeenNanos) / 1e6 : Double.MAX_VALUE;
     }
 
     /**
@@ -147,6 +181,35 @@ public class TurretTracker {
         return hasAim;
     }
 
+    /**
+     * Tells the Pinpoint where the robot is on the field. The robot must be standing
+     * still. Does nothing if there is no Pinpoint.
+     */
+    public void setStartPose(double xIn, double yIn, double headingDeg) {
+        if (pinpoint == null) {
+            return;
+        }
+        pinpoint.setPosition(new Pose2D(
+                DistanceUnit.INCH, xIn, yIn, AngleUnit.DEGREES, headingDeg));
+        posXIn = xIn;
+        posYIn = yIn;
+        hasPose = true;
+    }
+
+    /** True once the Pinpoint has given a field position (it must be working). */
+    public boolean hasPose() {
+        return pinpoint != null && pinpointReady && hasPose;
+    }
+
+    /** Robot field position from the Pinpoint, in inches. */
+    public double getPoseXIn() {
+        return posXIn;
+    }
+
+    public double getPoseYIn() {
+        return posYIn;
+    }
+
     private void readHeading() {
         if (pinpoint == null) {
             headingDeg = 0;
@@ -165,6 +228,14 @@ public class TurretTracker {
 
         double heading = pinpoint.getHeading(UnnormalizedAngleUnit.DEGREES);
         double velocity = pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.DEGREES);
+
+        double x = pinpoint.getPosX(DistanceUnit.INCH);
+        double y = pinpoint.getPosY(DistanceUnit.INCH);
+        if (!Double.isNaN(x) && !Double.isInfinite(x) && !Double.isNaN(y) && !Double.isInfinite(y)) {
+            posXIn = x;
+            posYIn = y;
+            hasPose = true;
+        }
 
         // A bad I2C read must not throw the turret around: keep the last good values
         if (!Double.isNaN(heading) && !Double.isInfinite(heading)) {
@@ -194,6 +265,7 @@ public class TurretTracker {
                     frameAgeMs, usedLatencyFallback ? " (fallback)" : "");
         }
         vision.addTelemetry(telemetry);
+        telemetry.addData("Field position", "x %.1f  y %.1f in", posXIn, posYIn);
         telemetry.addData("Heading", "%.1f", headingDeg);
         telemetry.addData("Heading rate", "%.0f", headingVelDegPerSec);
     }
