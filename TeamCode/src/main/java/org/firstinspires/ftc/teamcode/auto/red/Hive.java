@@ -21,7 +21,7 @@ import org.firstinspires.ftc.teamcode.helpers.Flywheel;
 import org.firstinspires.ftc.teamcode.helpers.RobotHardware;
 import org.firstinspires.ftc.teamcode.utils.pedro.Constants;
 
-@Autonomous(name = "Red Hiveside", group = "Autonomous")
+@Autonomous(name = "Hive Side", group = "Autonomous")
 public class Hive extends LinearOpMode {
 
     private Follower follower;

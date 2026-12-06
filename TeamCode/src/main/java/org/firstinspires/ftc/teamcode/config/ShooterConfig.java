@@ -55,6 +55,15 @@ public class ShooterConfig {
     // many rpm of the target. (Display only: the feeder does NOT wait for it.)
     public static double READY_TOLERANCE_RPM = 60;
 
+    // Soft start. When the flywheel is switched on, the speed asked for climbs to the
+    // target at this many motor rpm per second, instead of jumping there at once
+    // (the jump is full power from a standstill, which shocks the belt).
+    // 2500 = about 1 second to reach 2500 rpm. Lower = gentler on the belt but
+    // slower to reach speed. 0 = no ramp (the old behaviour).
+    // The feeder does not wait for the ramp, so for a full-speed first shot start
+    // the flywheel with B before shooting.
+    public static double SPINUP_RPM_PER_SEC = 2500;
+
     // ---- Speed control (velocity PIDF, run by the motor hub, in encoder ticks/sec) ----
     // Both flywheel motors use these. Tune them in the "Shooter Tuner" opmode.
     // Copied from biobuzz-2027, tuned there with one 6000 rpm motor. Here two of the
