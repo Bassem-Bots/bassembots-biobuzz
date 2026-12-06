@@ -10,6 +10,7 @@ above it saying what it does and when to change it.
 | `ShooterConfig.java` | Flywheel, intake and transfer powers, spin-up time |
 | `TurretConfig.java` | Turret on/off switch (`ENABLED`, currently off), gearing, soft limits, tracking gains and direction signs |
 | `CameraConfig.java` | Camera tilt, resolution, lens calibration, exposure, detection speed |
+| `TipConfig.java` | Goal tip check in the "Hive Side" autonomous: on/off switch, how far the goal must turn or move to count as tipped, timing. Test it with the "Tip Check" opmode |
 
 After changing a value, rebuild and install the app on the robot.
 

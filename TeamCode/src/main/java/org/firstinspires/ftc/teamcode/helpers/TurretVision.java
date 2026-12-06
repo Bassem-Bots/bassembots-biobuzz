@@ -276,21 +276,9 @@ public class TurretVision {
      *         is no new frame yet or the new frame has no matching cluster
      */
     public AprilTagClusterDetection pollFresh() {
-        List<AprilTagDetection> detections = aprilTag.getFreshDetections();
+        List<AprilTagDetection> detections = nextFrame();
         if (detections == null) {
             return null;
-        }
-
-        // The very first list is an empty placeholder, not a camera frame
-        if (firstPoll) {
-            firstPoll = false;
-            return null;
-        }
-
-        frames++;
-        lastFrameNanos = System.nanoTime();
-        if (!detections.isEmpty()) {
-            framesWithAnyTag++;
         }
         seen.clear();
 
@@ -348,6 +336,70 @@ public class TurretVision {
             }
         }
         return best;
+    }
+
+    /**
+     * Every goal tag group in a NEW camera frame, of either alliance and whichever
+     * way up it is. Used by the goal tip check, which needs to see a goal that has
+     * fallen over. Use this or pollFresh() in an opmode, not both: each new frame
+     * is handed out only once.
+     *
+     * @return the groups whose position was solved (may be empty), or null if
+     *         there is no new frame yet
+     */
+    public List<AprilTagClusterDetection> pollFreshClusters() {
+        List<AprilTagDetection> detections = nextFrame();
+        if (detections == null) {
+            return null;
+        }
+        seen.clear();
+
+        List<AprilTagClusterDetection> clusters = new ArrayList<>();
+        for (AprilTagDetection detection : detections) {
+            if (!(detection instanceof AprilTagClusterDetection)) {
+                continue;
+            }
+            AprilTagClusterDetection cluster = (AprilTagClusterDetection) detection;
+            if (cluster.metadata == null || cluster.metadata.name == null
+                    || cluster.ftcPose == null
+                    || cluster.rawPose == null || cluster.rawPose.R == null) {
+                continue;
+            }
+            seen.add(String.format("%s: %d%% of its tags, range %.0f",
+                    cluster.metadata.name, cluster.percentClusterFound, cluster.ftcPose.range));
+            clusters.add(cluster);
+        }
+        return clusters;
+    }
+
+    /** The detections of the next camera frame not handed out yet, or null if there is none. */
+    private List<AprilTagDetection> nextFrame() {
+        List<AprilTagDetection> detections = aprilTag.getFreshDetections();
+        if (detections == null) {
+            return null;
+        }
+
+        // The very first list is an empty placeholder, not a camera frame
+        if (firstPoll) {
+            firstPoll = false;
+            return null;
+        }
+
+        frames++;
+        lastFrameNanos = System.nanoTime();
+        if (!detections.isEmpty()) {
+            framesWithAnyTag++;
+        }
+        return detections;
+    }
+
+    /**
+     * Stops or restarts looking for tags. The camera keeps running. Looking for
+     * tags is the expensive part, so turn it off when the answer is no longer
+     * needed and the processor is wanted for driving.
+     */
+    public void setDetecting(boolean on) {
+        visionPortal.setProcessorEnabled(aprilTag, on);
     }
 
     /** Shows the camera's health and everything it saw in the newest frame. */

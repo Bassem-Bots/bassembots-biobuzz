@@ -18,9 +18,19 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
 import org.firstinspires.ftc.teamcode.helpers.AutoActions;
 import org.firstinspires.ftc.teamcode.helpers.Flywheel;
+import org.firstinspires.ftc.teamcode.helpers.GoalTipWatch;
 import org.firstinspires.ftc.teamcode.helpers.RobotHardware;
 import org.firstinspires.ftc.teamcode.utils.pedro.Constants;
 
+/**
+ * Shoots, collects the balls along the wall, comes back, shoots again (the
+ * "assurance" shots) and parks.
+ *
+ * After the first shots the camera checks whether the goal tipped (settings in
+ * config/TipConfig.java). If it did, the assurance shots are skipped: the robot
+ * still collects and drives the same paths, but keeps the balls. If the camera is
+ * missing or cannot tell, the assurance shots are fired as usual.
+ */
 @Autonomous(name = "Hive Side", group = "Autonomous")
 public class Hive extends LinearOpMode {
 
@@ -28,6 +38,7 @@ public class Hive extends LinearOpMode {
     private RobotHardware robot;
     private Flywheel flywheel;
     private AutoActions actions;
+    private GoalTipWatch tipWatch;
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
 
@@ -43,10 +54,17 @@ public class Hive extends LinearOpMode {
     public Command autoRoutine() {
         return sequential(
                 actions.shoot(true),
+                // The robot has not moved since start, so the goal can be compared
+                // with how it looked before the shots
+                tipWatch.check(),
                 follow(follower, path1()),
-                parallel(follow(follower, path2()), actions.shooterOn()),
-                waitMs(1000),
-                actions.shoot(false),
+                conditional(tipWatch::tipped,
+                        // Goal tipped: drive back with the flywheel off and keep the balls
+                        follow(follower, path2()),
+                        sequential(
+                                parallel(follow(follower, path2()), actions.shooterOn()),
+                                waitMs(1000),
+                                actions.shoot(false))),
                 follow(follower, path3())
         );
     }
@@ -64,27 +82,41 @@ public class Hive extends LinearOpMode {
         follower.setPose(start);
         follower.update();
 
-        waitForStart();
-        schedule(autoRoutine());
-
-        while (opModeIsActive()) {
-            follower.update();
-            Scheduler.execute();
-            flywheel.update();
-
-            telemetry.addData("x", follower.pose().x());
-            telemetry.addData("y", follower.pose().y());
-            telemetry.addData("heading", follower.pose().heading());
-
-            if (follower.currentPath() != null) {
-                telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
-                telemetry.addData("Path number", follower.pathIndex());
+        tipWatch = new GoalTipWatch(hardwareMap);
+        try {
+            // Instead of waitForStart(): keep looking at the goal until the match
+            // starts, and show whether the tip check can see it
+            while (opModeInInit()) {
+                tipWatch.update();
+                tipWatch.addTelemetry(telemetry);
+                telemetry.update();
+                sleep(20);
             }
+            tipWatch.lockBefore();
+            schedule(autoRoutine());
 
-            telemetry.update();
+            while (opModeIsActive()) {
+                follower.update();
+                Scheduler.execute();
+                flywheel.update();
+                tipWatch.update();
+
+                tipWatch.addTelemetry(telemetry);
+                telemetry.addData("x", follower.pose().x());
+                telemetry.addData("y", follower.pose().y());
+                telemetry.addData("heading", follower.pose().heading());
+
+                if (follower.currentPath() != null) {
+                    telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
+                    telemetry.addData("Path number", follower.pathIndex());
+                }
+
+                telemetry.update();
+            }
+        } finally {
+            actions.stopAll();
+            tipWatch.close();
         }
-
-        actions.stopAll();
     }
 
     public Path path1() {
