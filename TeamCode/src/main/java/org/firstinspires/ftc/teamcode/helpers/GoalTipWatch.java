@@ -99,19 +99,10 @@ public class GoalTipWatch {
     }
 
     /** Starts looking at the goal again. The answer arrives a few pictures later. */
-    public void startCheck() {
+    private void startCheck() {
         judge.clearAfter();
         checkStartNanos = System.nanoTime();
         stage = Stage.CHECKING;
-    }
-
-    /** Forgets everything and goes back to remembering what the goal looks like. */
-    public void reset() {
-        judge.reset();
-        stage = Stage.BEFORE;
-        if (vision != null) {
-            vision.setDetecting(true);
-        }
     }
 
     /**
@@ -167,13 +158,6 @@ public class GoalTipWatch {
                 telemetry.addData("Balls", tipped()
                         ? "KEEPING them, no assurance shots"
                         : "firing the assurance shots");
-        }
-    }
-
-    /** Everything the camera reports, for the Tip Check opmode. */
-    public void addCameraTelemetry(Telemetry telemetry) {
-        if (vision != null) {
-            vision.addTelemetry(telemetry);
         }
     }
 

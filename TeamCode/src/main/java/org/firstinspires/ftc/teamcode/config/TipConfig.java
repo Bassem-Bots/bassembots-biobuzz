@@ -3,13 +3,14 @@ package org.firstinspires.ftc.teamcode.config;
 import com.acmerobotics.dashboard.config.Config;
 
 /**
- * GOAL TIP CHECK SETTINGS. In the "Hive Side" autonomous the camera looks at the
- * goal's tags before the first shots and again after them. If the goal has tipped,
- * the second ("assurance") shots are skipped and the collected balls stay in the
- * robot.
+ * GOAL TIP CHECK SETTINGS. In the "Hive Side Tip Check" autonomous
+ * (auto/red/HiveTip.java) the camera looks at the goal's tags before the first
+ * shots and again after them. If the goal has tipped, the second ("assurance")
+ * shots are skipped and the collected balls stay in the robot.
  *
- * The numbers below are starting guesses. Run the "Tip Check" opmode, tip the goal
- * by hand, and read how far the camera says it turned and moved.
+ * The numbers below are starting guesses. After the first shots the "Tip check"
+ * line on the Driver Station shows how far the camera measured the goal turning
+ * and moving: use those readings to set them.
  */
 @Config
 public class TipConfig {

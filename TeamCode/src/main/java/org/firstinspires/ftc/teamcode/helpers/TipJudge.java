@@ -63,12 +63,6 @@ public final class TipJudge {
         reason = "not checked yet";
     }
 
-    /** Forgets everything. */
-    public void reset() {
-        before.clear();
-        clearAfter();
-    }
-
     public Verdict verdict() {
         return verdict;
     }
