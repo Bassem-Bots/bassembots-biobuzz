@@ -54,6 +54,11 @@ public class HiveTip extends LinearOpMode {
     private final Pose point3 = poseFactory.of(10.0478, 94.9977, 270);
     private final Pose point3Control1 = poseFactory.of(18.4017, 56.9963, 0);
 
+    // The intake path (path1) ends in the corner. If the robot cannot quite reach
+    // the end (a ball jammed against the wall, wheels slipping), it gives up after
+    // this long (ms) and drives back anyway. Too short cuts the intake run short.
+    private static final double INTAKE_PATH_LIMIT_MS = 3000;
+
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
@@ -61,7 +66,8 @@ public class HiveTip extends LinearOpMode {
                 // The robot has not moved since start, so the goal can be compared
                 // with how it looked before the shots
                 tipWatch.check(),
-                follow(follower, path1()),
+                // Whichever comes first: the end of the intake path or the time limit
+                follow(follower, path1()).raceWith(waitMs(INTAKE_PATH_LIMIT_MS)),
                 conditional(tipWatch::tipped,
                         // Goal tipped: drive back with the flywheel off and keep the balls
                         follow(follower, path2()),
